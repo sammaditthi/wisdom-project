@@ -1,6 +1,7 @@
 import '../../core/utils/pali_conjunct_transformer.dart';
 import '../../core/utils/pali_letter_options.dart';
 import '../../domain/entities/content/content_language.dart';
+import '../../domain/entities/navigation/tipitaka_tree_node.dart';
 
 /// Turns a raw content string into its display form for the selected
 /// [ContentLanguage]. This is the single "pipeline" seam for label rendering:
@@ -28,3 +29,10 @@ String formatContentLabel(
       return raw;
   }
 }
+
+/// [node]'s name in [language], through [formatContentLabel].
+String formatNodeLabel(
+  TipitakaTreeNode node,
+  ContentLanguage language,
+  PaliLetterOptions options,
+) => formatContentLabel(node.getDisplayName(language), language, options);

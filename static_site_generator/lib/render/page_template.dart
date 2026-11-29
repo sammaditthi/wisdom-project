@@ -8,6 +8,7 @@ import 'page_description.dart';
 import 'reading_layouts.dart';
 import 'site_build.dart';
 import 'site_chrome.dart';
+import 'site_icons.dart';
 import 'structured_data.dart';
 
 /// Path under the output directory for the page this template renders.
@@ -491,25 +492,28 @@ class PageTemplate {
   /// [rel] only on the pager that speaks for the document — the file's own
   /// neighbours. A chapter's sections are inside one document and would give a
   /// reader mode a second, conflicting answer.
+  ///
+  /// The arrow shows the direction; පෙර / ඊළඟ is there for screen readers.
+  /// A lone next keeps to the right by its own margin (`.pager .next`).
   String _pager(_PagerTarget? previous, _PagerTarget? next, {bool rel = true}) {
+    // Neither: no nav, or its rule would stand alone.
+    if (previous == null && next == null) return '';
     final buffer = StringBuffer('<nav class="pager" aria-label="ගමන්">');
     if (previous != null) {
       buffer.write(
         '<a class="prev"${rel ? ' rel="prev"' : ''} '
-        'href="${previous.url}">'
-        '<span class="label">පෙර</span>${nodeLabelHtml(previous.node)}</a>',
+        'href="${previous.url}">${previousIcon.markup}'
+        '<span class="label">පෙර</span>'
+        '<span class="name">${nodeLabelHtml(previous.node)}</span></a>',
       );
-    } else {
-      buffer.write('<span class="spacer"></span>');
     }
     if (next != null) {
       buffer.write(
         '<a class="next"${rel ? ' rel="next"' : ''} '
-        'href="${next.url}">'
-        '<span class="label">ඊළඟ</span>${nodeLabelHtml(next.node)}</a>',
+        'href="${next.url}"><span class="label">ඊළඟ</span>'
+        '<span class="name">${nodeLabelHtml(next.node)}</span>'
+        '${nextIcon.markup}</a>',
       );
-    } else {
-      buffer.write('<span class="spacer"></span>');
     }
     buffer.write('</nav>');
     return buffer.toString();

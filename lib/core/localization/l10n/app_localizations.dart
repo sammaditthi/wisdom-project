@@ -645,11 +645,17 @@ abstract class AppLocalizations {
   /// **'Go to beginning'**
   String get scrollToBeginning;
 
-  /// Tooltip for the reader's previous/next buttons — the icon carries the direction, so this only names the sutta being stepped to
+  /// Tooltip for the reader's previous buttons (toolbar and end of text), naming the sutta stepped to
   ///
   /// In en, this message translates to:
-  /// **'Go to: {name}'**
-  String goToSutta(String name);
+  /// **'Previous: {name}'**
+  String previousSutta(String name);
+
+  /// Tooltip for the reader's next buttons (toolbar and end of text), naming the sutta stepped to
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {name}'**
+  String nextSutta(String name);
 
   /// Placeholder text for the in-page search text field
   ///

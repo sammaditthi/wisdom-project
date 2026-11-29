@@ -64,6 +64,11 @@ String buildStylesheet(ThemeTokens tokens, {required String fontVersion}) {
 /// scales with a reader's own browser font-size setting, which px would not.
 const String _twoColumnMinWidth = '48rem';
 
+/// Below this window width a pager pill holding the corpus's longest word
+/// could be wider than the column, so the pill is capped by the row instead
+/// (see `_writePageChrome`). `rem` as [_twoColumnMinWidth] explains.
+const String _pagerRowCapWidth = '24rem';
+
 /// The reading column in `rem` — `.content`. Every layout below
 /// [_twoColumnMinWidth], and every layout but side-by-side above it.
 /// `.content`'s number alone: the toolbar is sized by the window and takes
@@ -238,6 +243,11 @@ const double _columnGapRem = 1.75;
 String _focusRing({int offset = -2}) =>
     'outline: 2px solid var(--c-primary); outline-offset: ${offset}px;';
 
+/// Off screen but still read out: the layout radios and the pager's words.
+const String _visuallyHidden =
+    'position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; '
+    'border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;';
+
 /// The reading column when side-by-side splits it in two: both columns at
 /// [_readingColumnRem] plus the gap between them, so each side reads at the
 /// same measure as every other layout — and as the app's side-by-side, which
@@ -366,32 +376,63 @@ void _writePageChrome(StringBuffer css, ThemeTokens tokens) {
   css.writeln();
   // Prev/next sit in the flow, not fixed — nothing should cover the text on a
   // small screen, and a static page has no scroll listener to hide them.
+  // A rule, then an outlined pill each at the column's edges, the name in
+  // full: the app's `ReaderStepFooter`. Too wide for one line, next wraps
+  // and keeps to the right. In `rem`, so its px land at the site's 0.9 scale.
+  // A pill is at most 16em (the app's `_maxPillEms`) and its name wraps at
+  // spaces; `min-width` beats `max-width`, so a long word widens it instead
+  // of breaking.
   css.writeln('.pager {');
-  css.writeln('  display: grid;');
-  css.writeln('  grid-template-columns: 1fr 1fr;');
-  css.writeln('  gap: 0.75rem;');
+  css.writeln('  display: flex;');
+  css.writeln('  flex-wrap: wrap;');
+  css.writeln('  justify-content: space-between;');
+  // Each pill keeps its own height, as in the app: a wrapped name doesn't
+  // stretch its neighbour.
+  css.writeln('  align-items: center;');
+  css.writeln('  gap: 1rem;');
   css.writeln('  margin-top: var(--page-gap);');
+  css.writeln('  padding-top: 1.5rem;');
+  css.writeln('  border-top: 1px solid var(--c-outline-variant);');
   css.writeln('}');
   css.writeln('.pager a {');
-  css.writeln('  display: block;');
-  css.writeln('  padding: 0.75rem 1rem;');
+  css.writeln('  display: inline-flex;');
+  css.writeln('  align-items: center;');
+  css.writeln('  gap: 0.5rem;');
+  css.writeln('  box-sizing: border-box;');
+  css.writeln('  min-width: min-content;');
+  css.writeln('  max-width: 16em;');
+  css.writeln('  min-height: 3rem;');
+  // M3's outlined button: 16 on the icon's side, 24 on the text's; 10 above
+  // and below for a wrapped name.
+  css.writeln('  padding: 0.625rem 1.5rem 0.625rem 1rem;');
   css.writeln('  border: 1px solid var(--c-outline);');
-  css.writeln('  border-radius: 0.5rem;');
-  css.writeln('  background: var(--c-surface-container-lowest);');
-  css.writeln('  color: inherit;');
+  // Half the one-line height: a pill on one line, rounded when it wraps.
+  css.writeln('  border-radius: 1.5rem;');
+  css.writeln('  color: var(--c-on-surface);');
   css.writeln('  text-decoration: none;');
   css.writeln('  font-family: var(--font-ui);');
-  css.writeln('  font-size: 0.9em;');
+  css.writeln('  font-size: ${_num(tokens.uiSizeEm('tree'))}rem;');
   css.writeln('  line-height: 1.4;');
   css.writeln('}');
-  css.writeln('.pager a:hover { background: var(--c-surface-container-low); }');
-  css.writeln('.pager .next { text-align: right; }');
   css.writeln(
-    '.pager .label { display: block; '
-    'color: var(--c-on-surface-variant); font-size: 0.85em; }',
+    '.pager .next { margin-inline-start: auto; '
+    'padding: 0.625rem 1rem 0.625rem 1.5rem; }',
   );
-  // `.spacer` needs no rule of its own — it is an empty grid item holding the
-  // first or last column open when a page has no prev/next.
+  // The app's 8% ink tint on hover, near enough, without color-mix().
+  css.writeln('.pager a:hover { background: var(--c-surface-container); }');
+  css.writeln('.pager a:focus-visible { ${_focusRing()} }');
+  // Wrapped lines keep to the arrow's side.
+  css.writeln('.pager .name { overflow-wrap: break-word; }');
+  css.writeln('.pager .next .name { text-align: end; }');
+  // Read out, not shown: the arrow says it on screen.
+  css.writeln('.pager .label { $_visuallyHidden }');
+  // Where the longest word could outgrow the row, the row is the cap and
+  // only a word wider than it breaks. CSS can't say "widen for a word, but
+  // not past the row"; the app can.
+  css.writeln('@media (max-width: $_pagerRowCapWidth) {');
+  css.writeln('  .pager a { min-width: 0; max-width: 100%; }');
+  css.writeln('  .pager .name { min-width: 0; }');
+  css.writeln('}');
   css.writeln();
   css.writeln('.commentary-link {');
   css.writeln('  font-family: var(--font-ui);');
@@ -568,17 +609,7 @@ void _writeLayouts(StringBuffer css, ThemeTokens tokens) {
   //
   // `position: absolute` also keeps the radios out of flow, which is what lets
   // `body` take a layout of its own without them becoming boxes in it.
-  css.writeln('.layout-input {');
-  css.writeln('  position: absolute;');
-  css.writeln('  width: 1px;');
-  css.writeln('  height: 1px;');
-  css.writeln('  margin: -1px;');
-  css.writeln('  padding: 0;');
-  css.writeln('  border: 0;');
-  css.writeln('  overflow: hidden;');
-  css.writeln('  clip-path: inset(50%);');
-  css.writeln('  white-space: nowrap;');
-  css.writeln('}');
+  css.writeln('.layout-input { $_visuallyHidden }');
   css.writeln();
   // Chrome: sized by the window, never by the text under it — which is what
   // keeps the controls still when the layout changes. Same shape as the app's
@@ -1491,13 +1522,13 @@ void _writeGroupedChapter(StringBuffer css) {
   // swap — the filter above has already hidden every section but the targeted
   // one, so only its pager can show.
   //
-  // `display: grid` restates `.pager`'s own value from `_writePageChrome`;
+  // `display: flex` restates `.pager`'s own value from `_writePageChrome`;
   // there is no way to say "back to the earlier author rule". Hiding by default
   // rather than showing the page's pager conditionally is what the no-`:has()`
   // fallback rides on: neither rule below applies there, so those browsers keep
   // the file-walking pager they have today.
   css.writeln('.sutta .pager { display: none; }');
-  css.writeln('$filtered .sutta .pager { display: grid; }');
+  css.writeln('$filtered .sutta .pager { display: flex; }');
   css.writeln('$filtered ~ .pager { display: none; }');
   css.writeln();
   // A section starting on a printed page the one above it labelled: shown

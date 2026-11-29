@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+### New
+- Previous and next buttons at the end of the text, naming the sutta each one opens
+
+### Fixed
+- The toolbar's previous and next buttons name the sutta in your Content language, not always in Pali
+
 ## 1.3.0 - 2026-11-24
 ### New
 - Keyboard shortcuts on desktop and the web, listed in Settings: switch and close tabs, change the layout, step to the next text, move through search results, change the font size and more

@@ -428,11 +428,7 @@ class _RefineSearchDialogState extends ConsumerState<RefineSearchDialog> {
                 // once in build() and threaded down via [language]).
                 Expanded(
                   child: Text(
-                    formatContentLabel(
-                      node.getDisplayName(language),
-                      language,
-                      options,
-                    ),
+                    formatNodeLabel(node, language, options),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: isSelected
                           ? FontWeight.w600

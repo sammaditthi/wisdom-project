@@ -13,6 +13,8 @@ import '../../../domain/entities/navigation/tipitaka_tree_node.dart';
 import '../../../domain/entities/reader/document_slice.dart';
 import '../../../domain/entities/reader/reader_unit.dart';
 import '../../providers/app_section_provider.dart';
+import '../../providers/content_language_provider.dart'
+    show effectiveContentLanguageProvider;
 import '../../providers/document_provider.dart';
 import '../../providers/reader_keyboard_bridge_provider.dart';
 import '../../providers/dictionary_provider.dart'
@@ -42,11 +44,14 @@ import 'stacked_pane.dart';
 import 'reader_selection_handler.dart';
 import 'in_page_search_bar.dart';
 import 'reader_action_buttons.dart';
+import 'reader_step_footer.dart';
+import 'reader_step_target.dart';
 import 'toolbar_auto_hide.dart';
 import '../dictionary/dictionary_bottom_sheet.dart';
 import '../common/app_emblem.dart';
 import '../common/status_message_view.dart';
 import '../../../core/utils/responsive_utils.dart';
+import '../../utils/content_text_formatter.dart';
 
 class MultiPaneReaderWidget extends ConsumerStatefulWidget {
   const MultiPaneReaderWidget({super.key});
@@ -361,11 +366,6 @@ class _MultiPaneReaderWidgetState extends ConsumerState<MultiPaneReaderWidget>
     });
   }
 
-  /// One step action, or null when the corpus ends that way.
-  ReaderStepTarget? _stepTarget(TipitakaTreeNode? leaf) => leaf == null
-      ? null
-      : (name: leaf.paliName, onTap: () => _navigateToSutta(leaf));
-
   /// Restores the active tab's saved offset, measured from its anchor row.
   /// Call from a post-frame callback, once the content has rebuilt.
   ///
@@ -606,15 +606,25 @@ class _MultiPaneReaderWidgetState extends ConsumerState<MultiPaneReaderWidget>
     // Watch in-page search state for the active tab
     final searchState = ref.watch(activeInPageSearchStateProvider);
 
-    // Watch the sutta on either side of this unit, for step navigation.
-    // Each is null at the corpus edge, and the matching button is then absent.
+    // The sutta on either side of this unit, for the toolbar's step buttons
+    // and the pills after the text. Each is null at the corpus edge, and its
+    // buttons are then absent. Named as the breadcrumb names it.
     final nodeKey = ref.watch(activeNodeKeyProvider);
-    final previousNode = nodeKey == null
-        ? null
-        : ref.watch(neighbourLeafProvider((nodeKey, ReaderStep.previous)));
-    final nextNode = nodeKey == null
-        ? null
-        : ref.watch(neighbourLeafProvider((nodeKey, ReaderStep.next)));
+    final language = ref.watch(effectiveContentLanguageProvider);
+    final letterOptions = ref.watch(paliLetterOptionsProvider);
+    ReaderStepTarget? stepTarget(ReaderStep step) {
+      if (nodeKey == null) return null;
+      final leaf = ref.watch(neighbourLeafProvider((nodeKey, step)));
+      if (leaf == null) return null;
+      return (
+        step: step,
+        name: formatNodeLabel(leaf, language, letterOptions),
+        onTap: () => _navigateToSutta(leaf),
+      );
+    }
+
+    final previous = stepTarget(ReaderStep.previous);
+    final next = stepTarget(ReaderStep.next);
 
     // Computed once here so IgnorePointer, ExcludeFocus, AnimatedOpacity,
     // AnimatedSlide and the toolbar's menus all read the same flag. Pinned
@@ -641,6 +651,9 @@ class _MultiPaneReaderWidgetState extends ConsumerState<MultiPaneReaderWidget>
                   anchor: anchor,
                   readerLayout: readerLayout,
                   searchState: searchState,
+                  footer: previous == null && next == null
+                      ? null
+                      : ReaderStepFooter(previous: previous, next: next),
                 ),
               ),
             ),
@@ -712,8 +725,8 @@ class _MultiPaneReaderWidgetState extends ConsumerState<MultiPaneReaderWidget>
                           onSearchTap: () => ref
                               .read(inPageSearchStatesProvider.notifier)
                               .openSearch(),
-                          previous: _stepTarget(previousNode),
-                          next: _stepTarget(nextNode),
+                          previous: previous,
+                          next: next,
                           onScrollToBeginning: _isScrolledDown
                               ? _scrollToBeginning
                               : null,
@@ -745,6 +758,7 @@ class _MultiPaneReaderWidgetState extends ConsumerState<MultiPaneReaderWidget>
     required (int, int)? anchor,
     required ReaderLayout readerLayout,
     required InPageSearchState searchState,
+    required Widget? footer,
   }) {
     final failure = unitAsync.error ?? contentAsync.error;
     if (failure != null) {
@@ -800,7 +814,14 @@ class _MultiPaneReaderWidgetState extends ConsumerState<MultiPaneReaderWidget>
     }
 
     return _clearOnTap(
-      _buildContentLayout(context, slice, anchor, readerLayout, searchState),
+      _buildContentLayout(
+        context,
+        slice,
+        anchor,
+        readerLayout,
+        searchState,
+        footer,
+      ),
     );
   }
 
@@ -873,12 +894,13 @@ class _MultiPaneReaderWidgetState extends ConsumerState<MultiPaneReaderWidget>
     (int, int)? anchor,
     ReaderLayout readerLayout,
     InPageSearchState searchState,
+    Widget? footer,
   ) {
     return NotificationListener<ScrollNotification>(
       onNotification: _onScrollNotification,
       child: KeyedSubtree(
         key: ValueKey(ref.watch(activeTabIndexProvider)),
-        child: _buildPane(slice, anchor, readerLayout, searchState),
+        child: _buildPane(slice, anchor, readerLayout, searchState, footer),
       ),
     );
   }
@@ -888,6 +910,7 @@ class _MultiPaneReaderWidgetState extends ConsumerState<MultiPaneReaderWidget>
     (int, int)? anchor,
     ReaderLayout readerLayout,
     InPageSearchState searchState,
+    Widget? footer,
   ) {
     switch (readerLayout) {
       case ReaderLayout.paliOnly:
@@ -902,6 +925,7 @@ class _MultiPaneReaderWidgetState extends ConsumerState<MultiPaneReaderWidget>
           onWordTap: _handleWordTap,
           onSelectionChanged: onSelectionChanged,
           contextMenuBuilder: buildSelectionContextMenu,
+          footer: footer,
         );
       case ReaderLayout.sinhalaOnly:
         return SingleColumnPane(
@@ -915,6 +939,7 @@ class _MultiPaneReaderWidgetState extends ConsumerState<MultiPaneReaderWidget>
           onWordTap: _handleWordTap,
           onSelectionChanged: onSelectionChanged,
           contextMenuBuilder: buildSelectionContextMenu,
+          footer: footer,
         );
       case ReaderLayout.sideBySide:
         return DualColumnPane(
@@ -926,6 +951,7 @@ class _MultiPaneReaderWidgetState extends ConsumerState<MultiPaneReaderWidget>
           onWordTap: _handleWordTap,
           onSelectionChanged: onSelectionChanged,
           contextMenuBuilder: buildSelectionContextMenu,
+          footer: footer,
         );
       case ReaderLayout.stacked:
         return StackedPane(
@@ -937,6 +963,7 @@ class _MultiPaneReaderWidgetState extends ConsumerState<MultiPaneReaderWidget>
           onWordTap: _handleWordTap,
           onSelectionChanged: onSelectionChanged,
           contextMenuBuilder: buildSelectionContextMenu,
+          footer: footer,
         );
     }
   }

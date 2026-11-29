@@ -15,9 +15,7 @@ import '../../providers/tab_provider.dart'
 import '../common/dismissible_menu_anchor.dart';
 import '../common/menu_row.dart';
 import 'reader_link_actions.dart';
-
-/// Where a step button goes, named by the sutta it steps to.
-typedef ReaderStepTarget = ({String name, VoidCallback onTap});
+import 'reader_step_target.dart';
 
 /// Width of the ⋮ menu, fixed so it lines up with its button's right edge.
 const double _endMenuWidth = 280;
@@ -59,7 +57,7 @@ class ReaderActionToolbar extends ConsumerWidget {
 
     Widget step(ReaderStepTarget target, IconData icon) => _ToolbarButton.icon(
       icon,
-      tooltip: l10n.goToSutta(target.name),
+      tooltip: stepTooltip(l10n, target),
       onTap: target.onTap,
     );
 

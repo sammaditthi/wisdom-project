@@ -296,8 +296,13 @@ class AppLocalizationsSi extends AppLocalizations {
   String get scrollToBeginning => 'ආරම්භයට යන්න';
 
   @override
-  String goToSutta(String name) {
-    return 'වෙත යන්න: $name';
+  String previousSutta(String name) {
+    return 'පෙර: $name';
+  }
+
+  @override
+  String nextSutta(String name) {
+    return 'ඊළඟ: $name';
   }
 
   @override

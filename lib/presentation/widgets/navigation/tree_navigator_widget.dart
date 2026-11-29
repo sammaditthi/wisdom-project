@@ -154,11 +154,7 @@ class TreeNodeWidget extends ConsumerWidget {
     final isExpanded = expandedNodes.contains(node.nodeKey);
     final isSelected = selectedNode == node.nodeKey;
     final hasChildren = node.childNodes.isNotEmpty;
-    final displayName = formatContentLabel(
-      node.getDisplayName(contentLanguage),
-      contentLanguage,
-      options,
-    );
+    final displayName = formatNodeLabel(node, contentLanguage, options);
     final ci = contentIcon(
       isCommentary: node.isCommentary,
       isTreatise: node.isTreatise,

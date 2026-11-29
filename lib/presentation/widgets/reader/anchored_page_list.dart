@@ -30,6 +30,7 @@ class AnchoredPageList extends StatelessWidget {
     required this.buildRows,
     required this.buildPageNumber,
     this.crossAxisAlignment = CrossAxisAlignment.start,
+    this.footer,
   });
 
   final ScrollController controller;
@@ -50,6 +51,9 @@ class AnchoredPageList extends StatelessWidget {
   final Widget? Function(BuildContext context, BJTPage page) buildPageNumber;
   final CrossAxisAlignment crossAxisAlignment;
 
+  /// Shown after the unit's last page; null shows nothing.
+  final Widget? footer;
+
   static const _centerKey = ValueKey('anchored-page-list-center');
 
   static const _spacer = SizedBox(
@@ -59,6 +63,9 @@ class AnchoredPageList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pageCount = slice.pages.length;
+    final footer = this.footer;
+    // The footer is one more row after the last page, when there is one.
+    final footerRows = footer == null ? 0 : 1;
     final split = _localAnchor();
     // A new anchor gets new lists. A kept list lays its built rows out from
     // their old offsets, though each index is now another page, and can
@@ -75,9 +82,12 @@ class AnchoredPageList extends StatelessWidget {
             padding: padding,
             sliver: SliverList.builder(
               key: listKey,
-              itemCount: pageCount + 1,
-              itemBuilder: (context, i) =>
-                  i == 0 ? _spacer : _page(context, i - 1),
+              itemCount: pageCount + 1 + footerRows,
+              itemBuilder: (context, i) {
+                if (i == 0) return _spacer;
+                if (i > pageCount) return footer!;
+                return _page(context, i - 1);
+              },
             ),
           ),
         ],
@@ -108,11 +118,14 @@ class AnchoredPageList extends StatelessWidget {
           padding: padding.copyWith(top: 0),
           sliver: SliverList.builder(
             key: listKey,
-            itemCount: pageCount - ap,
+            itemCount: pageCount - ap + footerRows,
             // The anchor row onward, with no page number.
-            itemBuilder: (context, i) => i == 0
-                ? _page(context, ap, start: ae, label: false)
-                : _page(context, ap + i),
+            itemBuilder: (context, i) {
+              if (i == pageCount - ap) return footer!;
+              return i == 0
+                  ? _page(context, ap, start: ae, label: false)
+                  : _page(context, ap + i);
+            },
           ),
         ),
       ],

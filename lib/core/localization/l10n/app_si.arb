@@ -183,7 +183,9 @@
 
   "scrollToBeginning": "ආරම්භයට යන්න",
 
-  "goToSutta": "වෙත යන්න: {name}",
+  "previousSutta": "පෙර: {name}",
+
+  "nextSutta": "ඊළඟ: {name}",
 
   "findInPage": "පිටුවේ සොයන්න",
 

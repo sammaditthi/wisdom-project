@@ -484,9 +484,19 @@
     "description": "Tooltip for button to scroll to the beginning of the sutta when opened mid-document from FTS"
   },
 
-  "goToSutta": "Go to: {name}",
-  "@goToSutta": {
-    "description": "Tooltip for the reader's previous/next buttons — the icon carries the direction, so this only names the sutta being stepped to",
+  "previousSutta": "Previous: {name}",
+  "@previousSutta": {
+    "description": "Tooltip for the reader's previous buttons (toolbar and end of text), naming the sutta stepped to",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+
+  "nextSutta": "Next: {name}",
+  "@nextSutta": {
+    "description": "Tooltip for the reader's next buttons (toolbar and end of text), naming the sutta stepped to",
     "placeholders": {
       "name": {
         "type": "String"

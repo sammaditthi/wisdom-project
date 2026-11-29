@@ -954,18 +954,23 @@ so the test cannot call the thing it is testing.
   whole tree, and fixes a live bug with it: it keyed on `isReadableContent`,
   which is `contentFileId != null` — true for **every** node in the tree, roots
   included — so "previous" could land the reader on සුත්තපිටක.
-- ✅ **Next is a second button in the Mode 1 pill**, beside prev — the placement
-  chosen over a site-style footer pager because the pager would have moved prev
-  out of the pill and re-broken the integration file that had just been brought
-  back. `skip_previous` / `skip_next`, each omitted when there is no leaf that
-  way, and both gone with the rest of Mode 1 once the reader scrolls.
+- ✅ **Next is a second button in the Mode 1 pill**, beside prev.
+  `skip_previous` / `skip_next`, each omitted when there is no leaf that way,
+  and both gone with the rest of Mode 1 once the reader scrolls. A site-style
+  footer pager was passed over at first, as it would have moved prev out of the
+  pill and re-broken the integration file that had just been brought back.
+  *2026-11-29:* it came beside the buttons, not instead of them.
+  `ReaderStepFooter` ends the text with a previous and a next pill in every
+  layout, drawn as the site's `.pager`.
 
   Three things fell out of wiring it, all of them one thing said once:
   `navigateToPreviousSuttaProvider` carried nothing direction-specific, so it is
   `navigateToSuttaProvider` in `navigate_to_sutta_provider.dart`; the ARB string
-  was already direction-neutral (`"Go to: {name}"` — the icon says which way),
-  so `goToPreviousSutta` is `goToSutta`; and `ReaderActionButtonGroup`'s
-  `onScrollTap`/`scrollIcon`/`scrollTooltip` trio — a generic slot whose
+  was already direction-neutral (`"Go to: {name}"`), so `goToPreviousSutta`
+  became `goToSutta`, since split into `previousSutta` / `nextSutta`
+  (`"Previous: {name}"`) so the words name the direction too; and
+  `ReaderActionButtonGroup`'s `onScrollTap`/`scrollIcon`/`scrollTooltip` trio —
+  a generic slot whose
   `?? Icons.vertical_align_top` fallback no caller had reached since Mode 2 took
   scroll-to-top — is two `ReaderStepTarget?` slots that own their own icons.
   `ReaderExpandableFab.scrollTooltip` was the same pattern's last survivor, its

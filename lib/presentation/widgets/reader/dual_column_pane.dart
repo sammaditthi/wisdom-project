@@ -33,6 +33,7 @@ class DualColumnPane extends ConsumerStatefulWidget {
     this.onWordTap,
     required this.onSelectionChanged,
     required this.contextMenuBuilder,
+    this.footer,
   });
 
   final ScrollController scrollController;
@@ -52,6 +53,9 @@ class DualColumnPane extends ConsumerStatefulWidget {
   final void Function(String word)? onWordTap;
   final void Function(SelectedContent?) onSelectionChanged;
   final Widget Function(BuildContext, SelectableRegionState) contextMenuBuilder;
+
+  /// Shown after the last page ([AnchoredPageList.footer]).
+  final Widget? footer;
 
   @override
   ConsumerState<DualColumnPane> createState() => _DualColumnPaneState();
@@ -97,6 +101,7 @@ class _DualColumnPaneState extends ConsumerState<DualColumnPane> {
                 },
                 child: AnchoredPageList(
                   controller: widget.scrollController,
+                  footer: widget.footer,
                   slice: widget.slice,
                   anchor: widget.anchor,
                   padding: padding,

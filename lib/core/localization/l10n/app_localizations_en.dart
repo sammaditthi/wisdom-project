@@ -295,8 +295,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scrollToBeginning => 'Go to beginning';
 
   @override
-  String goToSutta(String name) {
-    return 'Go to: $name';
+  String previousSutta(String name) {
+    return 'Previous: $name';
+  }
+
+  @override
+  String nextSutta(String name) {
+    return 'Next: $name';
   }
 
   @override

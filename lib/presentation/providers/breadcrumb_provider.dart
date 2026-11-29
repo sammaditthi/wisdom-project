@@ -40,11 +40,7 @@ final breadcrumbPathProvider =
         if (node == null) return (nodeKey: key, displayName: key);
         return (
           nodeKey: key,
-          displayName: formatContentLabel(
-            node.getDisplayName(language),
-            language,
-            options,
-          ),
+          displayName: formatNodeLabel(node, language, options),
         );
       }).toList();
     });

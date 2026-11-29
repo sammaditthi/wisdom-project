@@ -71,11 +71,7 @@ SearchResultLabels searchResultLabels(WidgetRef ref, SearchResult result) {
 
   // Title: the node's own name, routed through the shared formatter (which
   // applies Pali conjunct ligatures only when the language is Pali).
-  final title = formatContentLabel(
-    node.getDisplayName(language),
-    language,
-    options,
-  );
+  final title = formatNodeLabel(node, language, options);
 
   // Path: the node's ancestors. ancestorKeysProvider returns root → leaf
   // *including* the node itself, so we drop the last key — the title already
@@ -90,11 +86,7 @@ SearchResultLabels searchResultLabels(WidgetRef ref, SearchResult result) {
         final ancestor = ref.watch(nodeByKeyProvider(key));
         return ancestor == null
             ? key
-            : formatContentLabel(
-                ancestor.getDisplayName(language),
-                language,
-                options,
-              );
+            : formatNodeLabel(ancestor, language, options);
       })
       .join(' > ');
 

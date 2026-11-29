@@ -27,6 +27,7 @@ class StackedPane extends StatelessWidget {
     this.onWordTap,
     required this.onSelectionChanged,
     required this.contextMenuBuilder,
+    this.footer,
   });
 
   final ScrollController scrollController;
@@ -52,6 +53,9 @@ class StackedPane extends StatelessWidget {
   final void Function(SelectedContent?) onSelectionChanged;
   final Widget Function(BuildContext, SelectableRegionState) contextMenuBuilder;
 
+  /// Shown after the last page ([AnchoredPageList.footer]).
+  final Widget? footer;
+
   @override
   Widget build(BuildContext context) {
     return SelectionArea(
@@ -63,6 +67,7 @@ class StackedPane extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) => AnchoredPageList(
           controller: scrollController,
+          footer: footer,
           slice: slice,
           anchor: anchor,
           padding: context.textEntryTheme.readingPadding(constraints.maxWidth),
