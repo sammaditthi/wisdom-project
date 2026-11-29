@@ -65,6 +65,7 @@ Separate Dart package, no Flutter. Builds the public HTML Tipitaka site.
 ## DO
 - When writing plans in Plan mode - save the filename with the title of plan instead of a random name and save it in the docs folder.
 - Before running `flutter test` ask for confirmation — EXCEPT when the session/work is about modifying tests or test-related code, where you should run the affected tests automatically without asking (default `-d macos` for integration tests).
+- On every commit request, check whether `CHANGELOG.md` or `ROADMAP.md` needs updating, based on what the change is. A change users will notice gets a note under `## Unreleased` (rules in `docs/general/how-to-release.md`). A feature that ships, or a new feature or idea, gets its `ROADMAP.md` row or *Shipped* line updated (rules at the top of that file). Docs, refactors and tests usually need neither. Say which you updated, or why neither.
 - full permission for grep commands in ~/Desktop/Dev/the-wisdom-project
 - full permission to read from tipitaka.lk project that in the Dev folder available locally.
 - full permission to proceed with web links specifically provided by the user.
