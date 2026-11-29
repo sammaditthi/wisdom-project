@@ -30,7 +30,7 @@ every device, online or off.
 
 ## Now
 
-1. First phone releases: Android, then iOS
+1. First phone releases: iOS, then Android
 2. Study space, bookmarks first
 3. Dark theme
 
