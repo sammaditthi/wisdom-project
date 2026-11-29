@@ -4,8 +4,7 @@ Last reviewed: 2026-11-29
 
 The direction of The Wisdom Project: the Sammaditthi app, the sammaditthi.net
 static site and Research. Past releases are in [CHANGELOG.md](CHANGELOG.md).
-This file replaces the Google Doc "The Wisdom Project – Requirements Document",
-which is frozen.
+It replaces the frozen Google Doc "The Wisdom Project – Requirements Document".
 
 **Goal:** one calm, trustworthy place to read, study and come back to every
 day: the Pali Canon, its commentaries and later texts, in Pali and Sinhala, on
@@ -13,24 +12,21 @@ every device, online or off.
 
 ## How this doc works
 
-- One row per feature, each a few weeks to a few months of work. Small fixes,
-  refactors and backlogs live only in [`docs/todo/`](docs/todo/).
-- Each row moves through three stages:
-  - **Idea**: wanted, not designed yet. A doc link means design has started.
-  - **DesignReady**: the design is done, and its doc in `docs/todo/<area>/` is
-    ready to build or being built.
-  - **Shipped**: released. The row moves to its area's *Shipped* line and the
-    doc to `docs/done/`. A feature still behind a flag goes on the line with
-    a *(flag: who has it)* tag, and its doc stays in `docs/todo/` until the
-    tag drops.
-- *Now* names the few big things that matter most. Change it at a review,
-  not with each commit.
-- How far a row has got: the status line at the top of its todo doc. Built
-  but not released yet: `## Unreleased` in [CHANGELOG.md](CHANGELOG.md).
-- A new idea, yours or a user's, gets a row here as **Idea**. A small one can
-  skip the row and go straight to a todo doc.
-- Within an area, higher rows come sooner.
-- Review this file at each release and update *Last reviewed*.
+- One row per feature (a few weeks to a few months of work). New ideas, yours
+  or a user's, start as an **Idea** row. Small ideas, fixes, refactors and
+  backlogs go straight to [`docs/todo/`](docs/todo/).
+- Stages:
+  - **Idea**: wanted, not designed. A doc link means design has started.
+  - **DesignReady**: designed; its doc in `docs/todo/<area>/` is ready to
+    build, or being built.
+  - **Shipped**: released. The row moves to its area's *Shipped* line, the
+    doc to `docs/done/`. Still behind a flag? Tag it *(flag: who has it)* and
+    keep the doc in `docs/todo/` until the flag goes.
+- Higher rows in an area come sooner.
+- Progress: the status line at the top of each todo doc. Built but not yet
+  released: `## Unreleased` in [CHANGELOG.md](CHANGELOG.md).
+- *Now* lists the few big things that matter most. Review this file at each
+  release: update *Last reviewed*, and change *Now* only then.
 
 ## Now
 
@@ -62,9 +58,9 @@ every device, online or off.
   screen readers work.
 - **Sinhala and English** UI from the start, with room for more languages.
 - **Licences respected.** Sources credited on the Anumodanā page.
-- **Tested.** Each product has its own tests, and the full suite runs before
-  every release. From time to time: performance and security checks, and a
-  cleanup and refactor of the code.
+- **Tested.** Each product has its own tests; all of them run before every
+  release. Now and then: performance and security checks, and a code cleanup
+  and refactor.
 
 How it's built: [CLAUDE.md](CLAUDE.md) and [`docs/decisions/`](docs/decisions/).
 
@@ -76,8 +72,8 @@ Shipped: web app at app.sammaditthi.net · static site at sammaditthi.net ·
 web app starts with no connection after one visit · a two-command release
 ([how-to-release](docs/general/how-to-release.md))
 
-Hosting is on Cloudflare. If that ever stops suiting us (a price rise, say),
-GitHub Pages is the fallback: `sammaditthi` is already our GitHub org.
+Hosted on Cloudflare. If that stops suiting us, GitHub Pages is the fallback
+(`sammaditthi` is already our GitHub org).
 
 | What | For | Stage | Doc |
 |---|---|---|---|
@@ -88,9 +84,8 @@ GitHub Pages is the fallback: `sammaditthi` is already our GitHub org.
 
 Shipped: find a sutta by name, by a word in its text, or by a reference like
 SN 15:3 · type in Sinhala or Singlish · Pitaka chips and Refine by section or
-language ·
-several words near each other, exact or prefix · find in page · recent searches ·
-counts per result type
+language · several words near each other, exact or prefix · find in page ·
+recent searches · counts per result type
 
 | What | For | Stage | Doc |
 |---|---|---|---|
@@ -104,10 +99,9 @@ counts per result type
 
 Shipped: browse the canon in a tree · tabs that keep their place · four
 layouts (side by side, stacked, Pali only, Sinhala only) · previous and next
-text · jump to the commentary and back · breadcrumb and Copy path · copy the
-Pali or the Sinhala on its own · printed page numbers · text size · the
-toolbar hides while reading · hide the navigation rail · resizable panes ·
-keyboard shortcuts
+text · jump to the commentary and back · breadcrumb · printed page numbers ·
+text size · the toolbar hides while reading · hide the navigation rail ·
+resizable panes · keyboard shortcuts
 
 | What | For | Stage | Doc |
 |---|---|---|---|
@@ -118,19 +112,19 @@ keyboard shortcuts
 | Opening a sutta that's already open goes to its tab | both | Idea | [stub](docs/todo/reader/open-in-existing-tab.md) |
 | Expand or collapse පෙය්‍යාල repetitions (needs research) | both | Idea | |
 | A short summary of each sutta | reader | Idea | |
-| Scanned BJT pages beside the Tipiṭaka text (later: scans of the commentaries and ṭīkā too) | scholar | Idea | |
+| Scanned BJT pages beside the text (later: scans of the commentaries and ṭīkā too) | scholar | Idea | |
 
 ## Editions and sources
 
-Shipped: the Buddha Jayanti Tipiṭaka in Pali and Sinhala, and its commentaries · the
-Visuddhimagga in Pali and Sinhala · Open on SuttaCentral · the canon text
-synced from tipitaka.lk by one script
+Shipped: the Buddha Jayanti Tipiṭaka in Pali and Sinhala, and its
+commentaries · the Visuddhimagga in Pali and Sinhala · Open on SuttaCentral ·
+the canon text synced from tipitaka.lk by one script
 
 | What | For | Stage | Doc |
 |---|---|---|---|
 | Open the simple-Sinhala sutta on Mahamevnawa | reader | DesignReady | [plan](docs/todo/canon-sources/mahamevnawa-link-mapping.md) |
 | SuttaCentral text in the second pane, or as the main edition | scholar | Idea | |
-| Pali in other scripts (Roman and others) | scholar | Idea | [language axes](docs/done/language/app_language_and_content_language_plan.md) |
+| Pali in Roman and other scripts | scholar | Idea | [language axes](docs/done/language/app_language_and_content_language_plan.md) |
 | Ṭīkā (sub-commentaries) in Pali and Sinhala (a Sinhala translation exists) | scholar | Idea | |
 | More editions: PTS, Pitaka.lk | scholar | Idea | |
 | Grammar texts: කච්චායනබ්‍යාකරණං, මොග්ගල්ලාන පඤ්චිකා ටීකා | scholar | Idea | |
@@ -177,16 +171,17 @@ Shipped: Home with a Today card showing dawn, midday and the next uposatha
 
 | What | For | Stage | Doc |
 |---|---|---|---|
-| Pali chanting (tipitaka.lk recordings) by section or whole sutta, with a timer (the timer isn't in the plan yet) | reader | DesignReady | [plan](docs/todo/audio/tipitaka-tts-implementation-plan.md) |
+| Pali chanting (tipitaka.lk recordings) by section or whole sutta | reader | DesignReady | [plan](docs/todo/audio/tipitaka-tts-implementation-plan.md) |
 | Hear a Pali word in the dictionary | scholar | DesignReady | same plan |
-| Sinhala audio: the translation read aloud, from files built once with a TTS model | reader | DesignReady | same plan |
+| The Sinhala translation read aloud, made once with a TTS model | reader | DesignReady | same plan |
+| A timer for chanting | reader | Idea | |
 | A standard Pirith playlist | reader | Idea | |
 
 ## Sharing
 
-Shipped: copy paragraphs · Copy link · Copy path · links like
-`/tipitaka/<nodeKey>` open the text · on the web, Open as HTML page opens the
-static site's page
+Shipped: copy paragraphs, or just the Pali or the Sinhala · Copy link ·
+Copy path · links like `/tipitaka/<nodeKey>` open the text · on the web,
+Open as HTML page opens the static site's page
 
 | What | For | Stage | Doc |
 |---|---|---|---|
@@ -219,7 +214,7 @@ Anumodanā credits
 | First-run welcome | reader | Idea | |
 | Help: tips and tricks | reader | Idea | |
 | A list of abbreviations | scholar | Idea | |
-| Show when offline; tell the user a new version is out | both | Idea | |
+| Offline and new-version notices | both | Idea | |
 
 ## Static site
 
@@ -249,15 +244,10 @@ Not planned. Kept so the ideas aren't lost.
 - A meditation timer
 - A list of Dhamma books and publications
 
-## Undecided
-
-Wanted, but waiting on a decision.
-
-- "Most read" suggestions in search. They need usage data, which pulls
-  against *Your data is yours*.
-
 ## Open questions and tasks
 
+- "Most read" suggestions in search: wanted, but they need usage data, which
+  pulls against *Your data is yours*.
 - Licences for showing SuttaCentral or Mahamevnawa text inside the app.
 - Tell DPD the app uses their dictionary.
 
