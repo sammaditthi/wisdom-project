@@ -3,7 +3,7 @@
 Started 2026-11-14 as a footer under the Tipiṭaka tree. On 2026-11-15 the user
 dropped the footer, which made the reader busy, and moved straight to the
 Today card on a Home section, hidden behind a toggle.
-Built on branch `feat/buddhist-times`, committed, not merged.
+Merged to main 2026-11-22.
 Design: [Vinaya times canvas](https://claude.ai/artifact/LrBxRfjRcrCqE5nPcVJKfn),
 the row titled *Phase 2 · Today card on Home*. The card's layout is *A · One
 sky* on the [Today card surface canvas](https://claude.ai/artifact/SeTDHs2h6igsuBsJ32Mzj2),
@@ -129,6 +129,7 @@ Turning it on everywhere is that one line, plus a `CHANGELOG.md` note under
 ### Home
 
 A heading and the Today card, in one column no wider than a reading page.
+Later: a greeting at the top (from the old requirements doc).
 
 ### Today card
 

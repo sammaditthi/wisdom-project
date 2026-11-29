@@ -21,6 +21,20 @@ commit and pushed it to GitHub.
 `./scripts/release.sh` on its own says where things stand. Dev deploys stay
 each product's own `deploy.sh --dev`.
 
+## First: is the data current?
+
+The databases are gitignored and built on this machine, so a release ships
+whatever is there. Check before `release.sh`:
+
+- **Canon text.** `./scripts/bjt-sync-regen/sync-regen.sh --dry-run` says
+  whether tipitaka.lk has corrections since the last sync. If it has, run it
+  without `--dry-run`: it copies the text and rebuilds `bjt.db`. If node keys
+  moved, rebuild the SuttaCentral map too (`tools/README.md`).
+- **Dictionaries.** Nothing checks them yet
+  ([plan](../todo/dictionary/dpd-provenance-and-refresh.md)). If DPD has a new
+  release, refresh `assets/dictionary/` and rebuild `dict.db` with
+  `npm run generate-dict` in `tools/`.
+
 ## Which part
 
 | Part | When | Example |
