@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:mockito/mockito.dart';
+import 'package:the_wisdom_project/core/utils/pali_conjunct_transformer.dart';
+import 'package:the_wisdom_project/core/utils/pali_letter_options.dart';
+import 'package:the_wisdom_project/domain/entities/content/content_language.dart';
+import 'package:the_wisdom_project/presentation/providers/content_language_provider.dart';
 import 'package:the_wisdom_project/presentation/widgets/navigation/tree_navigator_widget.dart';
 
 import '../../helpers/mocks.mocks.dart';
@@ -93,6 +97,34 @@ void main() {
         find.text('විනය පිටකය'),
         findsOneWidget,
       ); // Vinaya Pitaka in Sinhala
+    });
+
+    testWidgets('Pali content language shows the Pali names, not Sinhala', (
+      tester,
+    ) async {
+      when(mockDataSource.loadNavigationTree())
+          .thenAnswer((_) async => TestData.sampleTree);
+
+      await tester.pumpApp(
+        const TreeNavigatorWidget(),
+        overrides: [
+          TestProviderOverrides.treeDataSource(mockDataSource),
+          effectiveContentLanguageProvider.overrideWithValue(
+            ContentLanguage.pali,
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      // Through formatContentLabel: the same text the Pali pipeline yields.
+      for (final name in ['Sutta Pitaka', 'Vinaya Pitaka']) {
+        expect(
+          find.text(beautifyPaliText(name, PaliLetterOptions.defaults)),
+          findsOneWidget,
+        );
+      }
+      expect(find.text('සූත්‍ර පිටකය'), findsNothing);
+      expect(find.text('විනය පිටකය'), findsNothing);
     });
 
     testWidgets('should show "No content available" when tree is empty', (

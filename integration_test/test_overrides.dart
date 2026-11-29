@@ -255,6 +255,11 @@ Future<void> openTab(
   container.read(activeTabIndexProvider.notifier).state =
       container.read(tabsProvider).length - 1;
   await pumpForSettle(tester);
+  // The first test of a fresh launch has settled before its text arrived
+  // (failed in 1–4 s on an empty row finder). Wait, bounded, for the text.
+  for (var i = 0; i < 50 && readerScrollView.evaluate().isEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 /// The reader's scroll view: the one vertical [CustomScrollView] on screen

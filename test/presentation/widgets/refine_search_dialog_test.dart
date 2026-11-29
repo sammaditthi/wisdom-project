@@ -12,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:the_wisdom_project/core/localization/app_localizations_delegates.dart';
 import 'package:the_wisdom_project/core/localization/l10n/app_localizations.dart';
 import 'package:the_wisdom_project/core/theme/app_theme.dart';
+import 'package:the_wisdom_project/core/utils/pali_conjunct_transformer.dart';
+import 'package:the_wisdom_project/core/utils/pali_letter_options.dart';
 import 'package:the_wisdom_project/domain/entities/content/content_language.dart';
 import 'package:the_wisdom_project/domain/entities/navigation/tipitaka_tree_node.dart';
 import 'package:the_wisdom_project/presentation/providers/content_language_provider.dart';
@@ -44,6 +46,8 @@ void main() {
     required bool searchInPali,
     required bool searchInSinhala,
     required List<ContentLanguage> available,
+    ContentLanguage reading = ContentLanguage.sinhala,
+    List<TipitakaTreeNode> tree = const <TipitakaTreeNode>[],
   }) async {
     final notifier = _RecordingSearchNotifier(
       SearchState(
@@ -59,14 +63,11 @@ void main() {
           ...defaultTestOverrides(),
           searchStateProvider.overrideWith((ref) => notifier),
           availableContentLanguagesProvider.overrideWithValue(available),
-          // The tree rows render in this language; value is irrelevant here.
-          effectiveContentLanguageProvider.overrideWithValue(
-            ContentLanguage.sinhala,
-          ),
-          // Empty tree → the scope section builds nothing of interest.
-          navigationTreeProvider.overrideWith(
-            (ref) async => const <TipitakaTreeNode>[],
-          ),
+          // The tree rows render in this language.
+          effectiveContentLanguageProvider.overrideWithValue(reading),
+          // Empty by default: the scope section then builds nothing of
+          // interest.
+          navigationTreeProvider.overrideWith((ref) async => tree),
         ],
         child: MaterialApp(
           // The real theme: the toggle's own style has to win against the
@@ -182,5 +183,57 @@ void main() {
 
     expect(find.byType(SegmentedButton<ContentLanguage>), findsNothing);
     expect(find.text('LANGUAGE'), findsNothing);
+  });
+
+  group('scope tree names follow the Content Language', () {
+    // Pali name with a cluster the conjunct transform changes; Sinhala name
+    // differs, so each language shows a distinct row.
+    const tree = [
+      TipitakaTreeNode(
+        nodeKey: 'dn',
+        paliName: 'ධම්ම',
+        sinhalaName: 'දම් නම',
+        hierarchyLevel: 0,
+        entryPageIndex: 0,
+        entryIndexInPage: 0,
+        parentNodeKey: null,
+        contentFileId: null,
+        childNodes: [],
+      ),
+    ];
+    const both = [ContentLanguage.pali, ContentLanguage.sinhala];
+
+    testWidgets('Sinhala shows the raw Sinhala name', (tester) async {
+      await pumpDialog(
+        tester,
+        searchInPali: true,
+        searchInSinhala: true,
+        available: both,
+        tree: tree,
+      );
+
+      expect(find.text('දම් නම'), findsOneWidget);
+      expect(find.text('ධම්ම'), findsNothing);
+    });
+
+    testWidgets('Pali shows the Pali name through the conjunct transform', (
+      tester,
+    ) async {
+      await pumpDialog(
+        tester,
+        searchInPali: true,
+        searchInSinhala: true,
+        available: both,
+        reading: ContentLanguage.pali,
+        tree: tree,
+      );
+
+      expect(
+        find.text(beautifyPaliText('ධම්ම', PaliLetterOptions.defaults)),
+        findsOneWidget,
+      );
+      expect(find.text('ධම්ම'), findsNothing);
+      expect(find.text('දම් නම'), findsNothing);
+    });
   });
 }

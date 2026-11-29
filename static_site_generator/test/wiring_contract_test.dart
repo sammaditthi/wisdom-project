@@ -1048,9 +1048,22 @@ void main() {
               .allMatches(selector)
               .map((match) => match.group(1)!),
       };
-      final emitted = _classNamesIn(
-        _render(_suttaPage, slices: {'sp-toc-1': _bothLanguages()}),
-      );
+      // The chapter too: its sections have neighbours, so its pagers carry the
+      // arrows. A sutta with none emits no pager at all.
+      final emitted = {
+        ..._classNamesIn(
+          _render(_suttaPage, slices: {'sp-toc-1': _bothLanguages()}),
+        ),
+        ..._classNamesIn(
+          _render(
+            _chapterPage,
+            slices: {
+              'sp-grp-1': _bothLanguages('sp-grp-1'),
+              'sp-grp-2': _bothLanguages('sp-grp-2'),
+            },
+          ),
+        ),
+      };
       expect(
         emitted,
         containsAll(acted),
@@ -1067,6 +1080,14 @@ void main() {
       final pages = [
         _render(_suttaPage, slices: {'sp-toc-1': _bothLanguages()}),
         _render(_tocPage),
+        // Neighbouring sections: the only fixture whose pagers carry arrows.
+        _render(
+          _chapterPage,
+          slices: {
+            'sp-grp-1': _bothLanguages('sp-grp-1'),
+            'sp-grp-2': _bothLanguages('sp-grp-2'),
+          },
+        ),
         LandingPage(roots: _tree.roots, build: _build).render(),
       ];
       final masked = _classesOfRulesDeclaring(css, '--icon: url("data:');
@@ -1106,6 +1127,67 @@ void main() {
         containsAll(masked),
         reason: 'Masks no page uses: ${masked.difference(emitted)}.',
       );
+    });
+
+    test('a pager draws an arrow per direction, on its outer edge', () {
+      final html = _render(
+        _chapterPage,
+        slices: {
+          'sp-grp-1': _bothLanguages('sp-grp-1'),
+          'sp-grp-2': _bothLanguages('sp-grp-2'),
+        },
+      );
+
+      // The first section has a next, the last a previous: each pager holds
+      // only the sides it has, the arrow on the outer edge.
+      final pagers = RegExp(
+        r'<nav class="pager".*?</nav>',
+        dotAll: true,
+      ).allMatches(html).map((m) => m.group(0)!).toList();
+      expect(pagers, isNotEmpty);
+      for (final pager in pagers) {
+        final prev = RegExp(
+          r'<a class="prev".*?</a>',
+          dotAll: true,
+        ).firstMatch(pager)?.group(0);
+        final next = RegExp(
+          r'<a class="next".*?</a>',
+          dotAll: true,
+        ).firstMatch(pager)?.group(0);
+        expect(prev != null || next != null, isTrue);
+        // The arrow says the direction on screen; the word says it to a
+        // screen reader.
+        if (prev != null) {
+          expect(prev, contains('<span class="prev-icon"'));
+          expect(prev.indexOf('prev-icon'), lessThan(prev.indexOf('"name"')));
+          expect(prev, contains('<span class="label">පෙර</span>'));
+        }
+        if (next != null) {
+          expect(next, contains('<span class="next-icon"'));
+          expect(next.indexOf('"name"'), lessThan(next.indexOf('next-icon')));
+          expect(next, contains('<span class="label">ඊළඟ</span>'));
+        }
+      }
+      // Hidden off screen, not with display: none, which would silence it
+      // for a screen reader too.
+      expect(
+        css,
+        contains('.pager .label { position: absolute; width: 1px;'),
+        reason: 'The pager words must stay readable to a screen reader.',
+      );
+      // A lone next is kept to the end edge by this rule alone.
+      expect(
+        css,
+        contains('.pager .next { margin-inline-start: auto;'),
+        reason: 'Without it a lone next sits at the start edge.',
+      );
+    });
+
+    test('a page with neither neighbour has no pager at all', () {
+      final html = _render(_suttaPage, slices: {'sp-toc-1': _bothLanguages()});
+
+      // No nav, or its border-top rule would stand alone under the text.
+      expect(html, isNot(contains('class="pager"')));
     });
 
     test('the home link is named by its title and holds only its icon', () {

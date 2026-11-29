@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:the_wisdom_project/core/utils/pali_conjunct_transformer.dart';
 import 'package:the_wisdom_project/core/utils/pali_letter_options.dart';
 import 'package:the_wisdom_project/domain/entities/content/content_language.dart';
+import 'package:the_wisdom_project/domain/entities/navigation/tipitaka_tree_node.dart';
 import 'package:the_wisdom_project/presentation/utils/content_text_formatter.dart';
 
 // Test plan 1.1 — `formatContentLabel` is the single rendering seam that every
@@ -46,6 +47,39 @@ void main() {
       // Conjuncts must NEVER bind a Sinhala translation, so the same input that
       // changed under Pali is returned verbatim here.
       expect(result, equals(sampleWithConjunct));
+    });
+  });
+
+  group('formatNodeLabel -', () {
+    // Distinct names per language, so each branch picks a different one.
+    const node = TipitakaTreeNode(
+      nodeKey: 'dn-1-1',
+      paliName: 'ධම්ම',
+      sinhalaName: 'දම් නම',
+      hierarchyLevel: 2,
+      entryPageIndex: 0,
+      entryIndexInPage: 0,
+      parentNodeKey: 'dn-1',
+      contentFileId: 'dn-1',
+      childNodes: [],
+    );
+
+    test('Pali: the Pali name, through the conjunct transform', () {
+      expect(
+        formatNodeLabel(node, ContentLanguage.pali, PaliLetterOptions.defaults),
+        beautifyPaliText('ධම්ම', PaliLetterOptions.defaults),
+      );
+    });
+
+    test('Sinhala: the Sinhala name, unchanged', () {
+      expect(
+        formatNodeLabel(
+          node,
+          ContentLanguage.sinhala,
+          PaliLetterOptions.defaults,
+        ),
+        'දම් නම',
+      );
     });
   });
 }

@@ -2,6 +2,13 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:the_wisdom_project/core/utils/pali_conjunct_transformer.dart';
+import 'package:the_wisdom_project/core/utils/pali_letter_options.dart';
+import 'package:the_wisdom_project/domain/entities/content/content_language.dart';
+import 'package:the_wisdom_project/domain/entities/navigation/tipitaka_tree_node.dart';
+import 'package:the_wisdom_project/presentation/models/reader_layout.dart';
+import 'package:the_wisdom_project/presentation/providers/content_language_provider.dart';
+import 'package:the_wisdom_project/presentation/widgets/reader/reader_step_footer.dart';
 import 'package:the_wisdom_project/presentation/models/reader_tab.dart';
 import 'package:the_wisdom_project/presentation/providers/tab_provider.dart';
 import 'package:the_wisdom_project/presentation/providers/document_provider.dart';
@@ -13,8 +20,8 @@ import 'package:the_wisdom_project/presentation/widgets/reader/toolbar_auto_hide
 import 'test_overrides.dart';
 
 /// Integration tests for the reader's step navigation — the previous and next
-/// sutta buttons, and Go to beginning, which joins them in the toolbar
-/// mid-sutta.
+/// sutta buttons, Go to beginning, which joins them in the toolbar mid-sutta,
+/// and the previous and next pills after the text.
 ///
 /// **The buttons step between leaves, not between readable nodes.** A container
 /// is a unit here — tapping සීලක්ඛන්ධවග්ගො renders the whole vagga — so leaving
@@ -151,7 +158,7 @@ void main() {
           reason: 'At sutta beginning should NOT show scroll-to-top icon',
         );
 
-        // ASSERT: Tooltip contains the previous sutta's Pali name
+        // ASSERT: Tooltip contains the previous sutta's name
         final tooltip = tester.widget<Tooltip>(
           find.ancestor(
             of: find.byIcon(Icons.skip_previous),
@@ -160,8 +167,10 @@ void main() {
         );
         expect(
           tooltip.message,
-          contains('බ්රහ්මජාලසුත්තං'),
-          reason: 'Tooltip should name the previous leaf, not its parent',
+          contains(container.read(nodeByKeyProvider('dn-1-1'))!.sinhalaName),
+          reason:
+              'Tooltip should name the previous leaf, not its parent, in the '
+              'Content Language (Sinhala by default)',
         );
 
         // ACT: Tap the button
@@ -559,9 +568,9 @@ void main() {
           reason: 'At sutta beginning should NOT show scroll-to-top icon',
         );
 
-        // ASSERT: Tooltip contains the next sutta's Pali name.
-        // Both directions share one string — the icon says which way — so
-        // this is also what proves the two slots did not swap.
+        // ASSERT: Tooltip contains the next sutta's name. The previous
+        // neighbour has another name, so this also proves the two slots did
+        // not swap.
         final tooltip = tester.widget<Tooltip>(
           find.ancestor(
             of: find.byIcon(Icons.skip_next),
@@ -570,8 +579,10 @@ void main() {
         );
         expect(
           tooltip.message,
-          contains('සාමඤ්ඤඵලසුත්තං'),
-          reason: 'Tooltip should name the next leaf, not its parent',
+          contains(container.read(nodeByKeyProvider('dn-1-2'))!.sinhalaName),
+          reason:
+              'Tooltip should name the next leaf, not its parent, in the '
+              'Content Language (Sinhala by default)',
         );
 
         // ACT: Tap the button
@@ -854,6 +865,206 @@ void main() {
         );
       },
     );
+  });
+  // =====================================================================
+  // The pills after the text and the toolbar's buttons share one target per
+  // direction: the same sutta, the same words, the same name.
+  // =====================================================================
+  group('Footer pills and toolbar buttons', () {
+    final footer = find.byType(ReaderStepFooter);
+    final backPill = find.ancestor(
+      of: find.byIcon(Icons.arrow_back),
+      matching: find.byType(OutlinedButton),
+    );
+    final forwardPill = find.ancestor(
+      of: find.byIcon(Icons.arrow_forward),
+      matching: find.byType(OutlinedButton),
+    );
+
+    /// Scrolls to the end of the unit, where the footer is.
+    Future<void> scrollToFooter(WidgetTester tester) async {
+      final controller = readerScrollController(tester);
+      // Rows are built as they come near, so the end moves while it is
+      // approached.
+      for (var i = 0; i < 40 && footer.evaluate().isEmpty; i++) {
+        controller.jumpTo(controller.position.maxScrollExtent);
+        await tester.pump();
+      }
+      await pumpForSettle(tester);
+      expect(footer, findsOneWidget, reason: 'The unit must end in the footer');
+      await tester.ensureVisible(footer);
+      await pumpForSettle(tester);
+    }
+
+    String tooltipOf(WidgetTester tester, Finder inside) => tester
+        .widget<Tooltip>(
+          find.ancestor(of: inside, matching: find.byType(Tooltip)).first,
+        )
+        .message!;
+
+    testWidgets('previous: the pill goes where the toolbar button goes, and '
+        'says the same', (tester) async {
+      final container = await pumpReaderApp(tester);
+      await openTab(tester, container, tabFromNode(container, 'dn-1-3'));
+
+      final toolbarTooltip = tooltipOf(
+        tester,
+        find.byIcon(Icons.skip_previous),
+      );
+      await tester.tap(find.byIcon(Icons.skip_previous));
+      await pumpForSettle(tester);
+      final viaToolbar = container.read(activeNodeKeyProvider);
+
+      // The same start again, in a tab of its own.
+      await openTab(tester, container, tabFromNode(container, 'dn-1-3'));
+      await scrollToFooter(tester);
+      final pillTooltip = tooltipOf(tester, find.byIcon(Icons.arrow_back));
+      expect(pillTooltip, toolbarTooltip);
+      await tester.tap(backPill);
+      await pumpForSettle(tester);
+
+      expect(viaToolbar, 'dn-1-2');
+      expect(container.read(activeNodeKeyProvider), viaToolbar);
+    });
+
+    testWidgets('next: the pill goes where the toolbar button goes, and says '
+        'the same', (tester) async {
+      final container = await pumpReaderApp(tester);
+      await openTab(tester, container, tabFromNode(container, 'dn-1-3'));
+
+      final toolbarTooltip = tooltipOf(tester, find.byIcon(Icons.skip_next));
+      await tester.tap(find.byIcon(Icons.skip_next));
+      await pumpForSettle(tester);
+      final viaToolbar = container.read(activeNodeKeyProvider);
+
+      await openTab(tester, container, tabFromNode(container, 'dn-1-3'));
+      await scrollToFooter(tester);
+      final pillTooltip = tooltipOf(tester, find.byIcon(Icons.arrow_forward));
+      expect(pillTooltip, toolbarTooltip);
+      await tester.tap(forwardPill);
+      await pumpForSettle(tester);
+
+      expect(viaToolbar, 'dn-1-4');
+      expect(container.read(activeNodeKeyProvider), viaToolbar);
+    });
+
+    testWidgets('pills and toolbar name the neighbours in the Content '
+        'Language, and rename live when it changes', (tester) async {
+      final container = await pumpReaderApp(tester);
+      await openTab(tester, container, tabFromNode(container, 'dn-1-3'));
+      await scrollToFooter(tester);
+
+      final previous = container.read(nodeByKeyProvider('dn-1-2'))!;
+      final next = container.read(nodeByKeyProvider('dn-1-4'))!;
+      String pali(TipitakaTreeNode node) =>
+          beautifyPaliText(node.paliName, PaliLetterOptions.defaults);
+      // The two languages must differ, or this proves nothing.
+      expect(pali(previous), isNot(previous.sinhalaName));
+
+      // Sinhala, the default.
+      expect(
+        find.descendant(
+          of: backPill,
+          matching: find.text(previous.sinhalaName),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: forwardPill, matching: find.text(next.sinhalaName)),
+        findsOneWidget,
+      );
+
+      await container
+          .read(contentLanguageProvider.notifier)
+          .setLanguage(ContentLanguage.pali);
+      await pumpForSettle(tester);
+
+      expect(
+        find.descendant(of: backPill, matching: find.text(pali(previous))),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: forwardPill, matching: find.text(pali(next))),
+        findsOneWidget,
+      );
+      expect(find.text(previous.sinhalaName), findsNothing);
+      expect(
+        tooltipOf(tester, find.byIcon(Icons.skip_previous)),
+        'Previous: ${pali(previous)}',
+      );
+      expect(
+        tooltipOf(tester, find.byIcon(Icons.skip_next)),
+        'Next: ${pali(next)}',
+      );
+    });
+
+    testWidgets('first leaf of the corpus: only the next pill', (tester) async {
+      final container = await pumpReaderApp(tester);
+      await openTab(tester, container, tabFromNode(container, 'vp-prj-1'));
+      await scrollToFooter(tester);
+
+      expect(backPill, findsNothing);
+      expect(forwardPill, findsOneWidget);
+    });
+
+    testWidgets('last leaf of the corpus: only the previous pill', (
+      tester,
+    ) async {
+      final container = await pumpReaderApp(tester);
+      await openTab(tester, container, tabFromNode(container, 'anya-vm-23-6'));
+      await scrollToFooter(tester);
+
+      expect(forwardPill, findsNothing);
+      expect(backPill, findsOneWidget);
+    });
+
+    testWidgets('opened at an anchor: the footer still ends the text', (
+      tester,
+    ) async {
+      final container = await pumpReaderApp(tester);
+      // As a search hit opens it. An anchored unit is two lists, one each
+      // side of the anchor row, and the footer must end the second.
+      await openTab(
+        tester,
+        container,
+        tabFromNode(
+          container,
+          'dn-1-1',
+        ).copyWith(anchorPageIndex: 5, anchorEntryIndex: 3),
+      );
+      expect(
+        container.read(activeAnchorProvider),
+        isNotNull,
+        reason: 'The tab must open anchored for this to test that layout',
+      );
+
+      await scrollToFooter(tester);
+      // dn-1-1's previous is the Vinaya's last leaf, so both sides show.
+      expect(backPill, findsOneWidget);
+      expect(forwardPill, findsOneWidget);
+
+      await tester.tap(forwardPill);
+      await pumpForSettle(tester);
+      expect(container.read(activeNodeKeyProvider), 'dn-1-2');
+    });
+
+    for (final layout in ReaderLayout.values) {
+      testWidgets('layout ${layout.name}: the footer ends the text and steps '
+          'on', (tester) async {
+        final container = await pumpReaderApp(tester);
+        await openTab(tester, container, tabFromNode(container, 'dn-1-3'));
+        container.read(updateActiveTabLayoutProvider)(layout);
+        await pumpForSettle(tester);
+
+        await scrollToFooter(tester);
+        expect(backPill, findsOneWidget);
+        expect(forwardPill, findsOneWidget);
+
+        await tester.tap(forwardPill);
+        await pumpForSettle(tester);
+        expect(container.read(activeNodeKeyProvider), 'dn-1-4');
+      });
+    }
   });
 }
 
