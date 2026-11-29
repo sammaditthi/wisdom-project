@@ -87,7 +87,8 @@ GitHub Pages is the fallback: `sammaditthi` is already our GitHub org.
 ## Search
 
 Shipped: find a sutta by name, by a word in its text, or by a reference like
-SN 15:3 · type in Sinhala or Singlish · Pitaka chips and Refine by section ·
+SN 15:3 · type in Sinhala or Singlish · Pitaka chips and Refine by section or
+language ·
 several words near each other, exact or prefix · find in page · recent searches ·
 counts per result type
 
@@ -101,10 +102,11 @@ counts per result type
 
 ## Reader
 
-Shipped: tabs that keep their place · four layouts (side by side, stacked,
-Pali only, Sinhala only) · jump to the commentary and back · breadcrumb and
-Copy path · copy the Pali or the Sinhala on its own · printed page numbers ·
-the toolbar hides while reading · hide the navigation rail · resizable panes ·
+Shipped: browse the canon in a tree · tabs that keep their place · four
+layouts (side by side, stacked, Pali only, Sinhala only) · previous and next
+text · jump to the commentary and back · breadcrumb and Copy path · copy the
+Pali or the Sinhala on its own · printed page numbers · text size · the
+toolbar hides while reading · hide the navigation rail · resizable panes ·
 keyboard shortcuts
 
 | What | For | Stage | Doc |
@@ -120,8 +122,9 @@ keyboard shortcuts
 
 ## Editions and sources
 
-Shipped: the Buddha Jayanti Tipiṭaka in Pali and Sinhala, and its commentaries · Open on
-SuttaCentral · the canon text synced from tipitaka.lk by one script
+Shipped: the Buddha Jayanti Tipiṭaka in Pali and Sinhala, and its commentaries · the
+Visuddhimagga in Pali and Sinhala · Open on SuttaCentral · the canon text
+synced from tipitaka.lk by one script
 
 | What | For | Stage | Doc |
 |---|---|---|---|
@@ -181,12 +184,13 @@ Shipped: Home with a Today card showing dawn, midday and the next uposatha
 
 ## Sharing
 
-Shipped: copy paragraphs · Copy path · links like `/tipitaka/<nodeKey>` open
-the text
+Shipped: copy paragraphs · Copy link · Copy path · links like
+`/tipitaka/<nodeKey>` open the text · on the web, Open as HTML page opens the
+static site's page
 
 | What | For | Stage | Doc |
 |---|---|---|---|
-| Share a link to a sutta or paragraph from the reader | both | DesignReady | [plan](docs/todo/web-strategy/deep-linking-and-shareable-urls.md) |
+| Share… with the system share sheet, and links to a paragraph or a layout | both | DesignReady | [plan](docs/todo/web-strategy/deep-linking-and-shareable-urls.md) |
 | Share the daily passage | reader | Idea | |
 | Quote images for posts | reader | Idea | |
 
@@ -203,7 +207,9 @@ fast or thinking · tap a citation to open the text
 ## App and settings
 
 Shipped: a Settings dialog, with quick reader settings a click away · a light
-theme · Sinhala and English UI · Anumodanā credits
+theme · Sinhala and English UI · titles in Pali or Sinhala (Content language) ·
+three Pali letter switches: standard ligatures, special letters, touching ·
+Anumodanā credits
 
 | What | For | Stage | Doc |
 |---|---|---|---|
@@ -218,7 +224,8 @@ theme · Sinhala and English UI · Anumodanā credits
 ## Static site
 
 Shipped: a light page per sutta for search engines, AI and slow connections ·
-four layouts · works with JavaScript off
+four layouts · works with JavaScript off · search by sutta name · printed page
+numbers · a Read in the app link
 
 | What | For | Stage | Doc |
 |---|---|---|---|
