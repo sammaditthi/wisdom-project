@@ -4,9 +4,9 @@
 class AppVersion {
   const AppVersion._();
 
-  static const String name = '1.3.0';
-  static const int build = 4;
+  static const String name = '1.4.0';
+  static const int build = 5;
 
-  /// `1.3.0 (4)` — what the settings menu shows.
+  /// `1.4.0 (5)` — what the settings menu shows.
   static const String display = '$name ($build)';
 }

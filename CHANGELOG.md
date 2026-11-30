@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 - 2026-11-30
 ### New
 - Previous and next buttons at the end of the text, naming the sutta each one opens
 
