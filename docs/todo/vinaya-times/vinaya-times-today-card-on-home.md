@@ -32,18 +32,19 @@ notifications.
   was before this branch.
 - **The `CHANGELOG.md` note is out.** A new one is owed when the toggle goes on.
 - **Tests:** written and run, 2026-11-19. See *Tests*.
-- **Still owed:** a look at the card running (see *Checked*), the
-  Sinhala review, the colour check, one offline check of the photos on dev,
-  *Validation* against a recent Na-Uyana sheet.
+- **Still owed:** one offline check of the photos on dev, *Validation*
+  against a recent Na-Uyana sheet.
+- **Next to build** (2026-11-30): decisions 24, 26 and 27.
 - **Do not** copy code or calendar files from Buddhist Sun (GPL-3.0), and do
   not take dawn logic from the canvas.
 
 ### Moon photos
 
-The moon panel shows a NASA image at 64, not the 44 drawing.
+The moon panel shows a NASA image at 72 (56 on a narrow card), not the 44
+drawing.
 
 - **Files:** `assets/moon/00.webp` to `29.webp`, 00 the new moon and 15 the
-  full moon, 256 px: sharp at 64 on screens up to 4×. Re-cut from 384 px on
+  full moon, 256 px: sharp at 72 on screens up to 3.5×. Re-cut from 384 px on
   2026-11-17, which took all thirty from 473 KiB to 263 KiB.
 - **Script:** `assets/make_moon.sh` fetches NASA's frames and cuts the
   photos. A run on 2026-11-17 matches all thirty byte for byte. It sits
@@ -61,8 +62,6 @@ The moon panel shows a NASA image at 64, not the 44 drawing.
     The next database update loads all thirty.
   - A re-cut photo: the old copy offline until that day is opened online.
   - **Not checked on dev.**
-- **Open:** the black dark side on the light card, worst near the new moon.
-  If it looks wrong, the next try is the same photo inside a small dark tile.
 - **If the photos go:** delete `assets/moon/`, `assets/make_moon.sh` and
   `moon_photos.dart`; take out the folder in `pubspec.yaml`, the photo
   loading in the installer, the Images section and its two strings;
@@ -76,38 +75,12 @@ The moon panel shows a NASA image at 64, not the 44 drawing.
   5 of 15, uposatha in 10 days, then 24 Nov, 9 Dec, 24 Dec. All as the canvas
   draws them. Day 15 of 15 on an uposatha, day 1 the day after, and nothing
   past 20 Jun 2035.
-- **Not seen running:** the card itself, in any state, on any screen size, in
-  either language. The Settings tab was not seen running either.
+- **Seen running** by the user on desktop and on a phone, with the colours
+  and the Sinhala checked. *(2026-11-30)*
 
-### Sinhala draft
+### Sinhala
 
-For the user to correct. All in `app_si.arb`.
-
-| English | Draft |
-|---|---|
-| Time | කාලය |
-| Dawn, midday and uposatha days. | අරුණ, මධ්‍යාහ්නය සහ උපෝසථ දින. |
-| Today | අද |
-| Midday 11:54 | මධ්‍යාහ්නය 11:54 |
-| Midday in 42 min | මධ්‍යාහ්නයට මිනි. 42 |
-| Midday in 3 h 24 min | මධ්‍යාහ්නයට පැය 3 මිනි. 24 |
-| Vikāla until aruṇa 05:31 | අරුණ 05:31 තෙක් විකාලය |
-| Aruṇa / Sunset / Now, each with a time | අරුණ / හිරු බැසීම / දැන් |
-| Waxing · day 5 of 15 | පුර පක්ෂය · 15න් 5 වන දිනය |
-| Waning · day 5 of 15 | අව පක්ෂය · 15න් 5 වන දිනය |
-| Uposatha in 10 days / tomorrow / today | උපෝසථයට දින 10 / හෙට උපෝසථ / අද උපෝසථ |
-| Full moon / New moon | පුර පසළොස්වක / අමාවක |
-| Aruṇa by Na-Uyana · Sangha calendar | අරුණ: නා උයන · සංඝ දින දර්ශනය |
-| Location | ස්ථානය |
-| Aruṇa (dawn) | අරුණ |
-| Pa-Auk / Na-Uyana | පා-අවුක් / නා උයන |
-| Civil twilight / Sunrise | සිවිල් අරුණාලෝකය / හිරු උදාව |
-| Date order, with and without the year | `y MMM d, EEE` / `MMM d, EEE` |
-| Images (Anumodanā section) | රූප |
-| The images of the moon on Home. | මුල් පිටුවේ ඇති සඳෙහි රූප. |
-
-The hints, the footnote, the screen-reader labels and the eight city names
-are drafts too.
+Checked by the user, 2026-11-30. The strings are in `app_si.arb`.
 
 ## The toggle
 
@@ -233,7 +206,8 @@ By the user on 2026-11-14 unless marked.
 8. **Times are on the device clock.** A device set to another time zone shows
    the same moments as its own clock reads them. The card's date is the
    device's too. No time-zone package. *(my call)*
-9. **The day switches at aruṇa**, by the chosen dawn method. *(my call)*
+9. **The day switches at aruṇa**, by the chosen dawn method, so "tomorrow"
+   starts at aruṇa, not at midnight. *(my call; the user, 2026-11-30)*
 10. **The Sinhala label is උපෝසථ**, never පොහොය, which reads as the public
     Poya day.
 11. **No BE year, no month names, no special days.** The canvas draws all
@@ -282,12 +256,26 @@ By the user on 2026-11-14 unless marked.
     deep orange, `#FF6D00`, redder than the sun so the two never look alike.
     Its last half hour keeps the error red: it is a warning. *(detaching and
     the deep orange: user, 2026-11-22; the error red: my call)*
-
-## Open question
-
-**Cātuddasī / paṇṇarasī.** The card shows the fortnight's length as
-`day 5 of 15`. Not decided: whether to name the uposatha's type as well, for
-example `New moon · cātuddasī`.
+24. **On the uposatha day, the next-uposatha line names the day.** Its date
+    would repeat the header's, so it gives way to cātuddasī or paṇṇarasī:
+    `Paṇṇarasī · Full moon uposatha`, `Cātuddasī · New moon uposatha`. Other
+    days keep the date. By the rule only a new moon can fall on a 14th day.
+    The Sinhala full-moon label, පුර පසළොස්වක, already says "fifteenth":
+    settle the Sinhala when it is built. *Not built.* *(user, 2026-11-30,
+    from the design board)*
+25. **The vikāla line never says "tomorrow".** In the afternoon it shows the
+    same aruṇa time as the arc's left label, and stays that way. "Tomorrow"
+    on the card is for the aruṇa rule (decision 9) to define first. *(user,
+    2026-11-30)*
+26. **Screen readers hear the Now time.** The arc's label ends with it:
+    `Sun path today: aruṇa 05:32, midday 11:53, sunset 17:45, now 16:18`,
+    and the night's label too. *Not built.* *(user, 2026-11-30)*
+27. **Before aruṇa on the uposatha's date, the moon's line says when it
+    starts.** From midnight to aruṇa the header already shows the
+    uposatha's date (decision 8) while the Buddhist day has not turned, so
+    "Uposatha tomorrow" would contradict it. The line reads
+    `Uposatha from aruṇa 05:34` instead, bold as it is near. Part of the
+    aruṇa rule (decision 9). *Not built.* *(user, 2026-11-30)*
 
 ## The uposatha calendar
 
@@ -518,13 +506,13 @@ app" wording.
 
 ## Done when
 
-- [ ] The card is seen running on desktop and on a phone, in kāla and in
+- [x] The card is seen running on desktop and on a phone, in kāla and in
       vikāla, in English and Sinhala.
 - [ ] City and dawn method are saved and change the card at once.
 - [x] The sun and calendar numbers agree with *Reference values*.
 - [x] Every colour from the theme; every string in both ARB files.
-- [ ] The user has checked the colours and the Sinhala.
+- [x] The user has checked the colours and the Sinhala.
 - [ ] The moon photos show with no connection, checked once on dev.
-- [ ] The open question is answered and moved into *Decisions*.
+- [x] The open question is answered and moved into *Decisions*.
 - [ ] *Validation* is done, or its absence is accepted in writing here.
 - [ ] The toggle is on, with a `CHANGELOG.md` note.
