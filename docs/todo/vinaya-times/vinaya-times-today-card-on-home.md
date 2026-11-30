@@ -34,7 +34,8 @@ notifications.
 - **Tests:** written and run, 2026-11-19. See *Tests*.
 - **Still owed:** one offline check of the photos on dev, *Validation*
   against a recent Na-Uyana sheet.
-- **Next to build** (2026-11-30): decisions 24, 26 and 27.
+- **Next to build** (2026-11-30): decisions 24, 26 and 27; 28 once its
+  colour is chosen.
 - **Do not** copy code or calendar files from Buddhist Sun (GPL-3.0), and do
   not take dawn logic from the canvas.
 
@@ -276,6 +277,11 @@ By the user on 2026-11-14 unless marked.
     "Uposatha tomorrow" would contradict it. The line reads
     `Uposatha from aruṇa 05:34` instead, bold as it is near. Part of the
     aruṇa rule (decision 9). *Not built.* *(user, 2026-11-30)*
+28. **On the uposatha day the card itself looks a little different**, aruṇa
+    to aruṇa: a slight change in its colour, purely cosmetic, since the
+    words already say it. The colour is not chosen. The muted text must
+    keep 4.5:1, and on the light sky it is already at 4.58:1. *Not built.*
+    *(user, 2026-11-30)*
 
 ## The uposatha calendar
 
