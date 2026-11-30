@@ -215,13 +215,16 @@ Each source row says where it is used in the app and carries its licence.
 Checked against the upstream licence pages 2026-10-23 (the Transliteration
 rows 2026-11-01):
 
-- **tipitaka.lk** — [CC BY-ND 4.0](https://github.com/pathnirvana/tipitaka.lk?tab=License-1-ov-file).
+- **tipitaka.lk** — [CC BY-ND 4.0](https://github.com/pathnirvana/tipitaka.lk?tab=License-1-ov-file),
+  re-checked 2026-11-30 (upstream widened terms 1 and 4 on 2026-11-10).
   More about the project: <https://pathnirvana.github.io/tipitaka.lk/>.
-  Term 4 is *"Attribution should be given to tipitaka.lk"*, and term 1 scopes
-  the licence to *"the Buddha Jayanthi Pali text"* — so the row's licence
-  sentence names the Pali text only, not the Sinhala translation or the
-  aṭṭhakathā, whose terms are still unanswered
-  (`docs/general/things-to-consider-before-going-live.md`, blocker 1).
+  Term 1 scopes the licence to the Buddha Jayanthi Pali text and its Sinhala
+  translation (and pitaka.lk's modern translation, which we don't use) — so
+  the row's licence sentence names those two, not the aṭṭhakathā, whose terms
+  are still unanswered (`docs/general/things-to-consider-before-going-live.md`,
+  blocker 1). Term 4 is *"Attribution should be given to
+  tipitaka.lk/pitaka.lk"*; the row names tipitaka.lk only, as we take nothing
+  from pitaka.lk.
   There is no separate Buddha Jayanti Tripiṭaka row: `sync-regen.sh` takes
   every byte of canon text from this one repo, the licence obliges us to the
   site rather than the edition, and a row with no link and no licence read as

@@ -658,7 +658,7 @@ class AppLocalizationsSi extends AppLocalizations {
 
   @override
   String get anumodanaTipitakaLkUse =>
-      'බුද්ධ ජයන්ති පාළි පෙළ, එහි සිංහල පරිවර්තනය සහ අට්ඨකථා ලබාගත් ඩිජිටල් සංස්කරණය.\nපාළි පෙළ CC BY-ND 4.0 යටතේ.';
+      'බුද්ධ ජයන්ති පාළි පෙළ, එහි සිංහල පරිවර්තනය සහ අට්ඨකථා ලබාගත් ඩිජිටල් සංස්කරණය.\nපාළි පෙළ සහ සිංහල පරිවර්තනය CC BY-ND 4.0 යටතේ.';
 
   @override
   String get anumodanaSuttaCentralUse =>

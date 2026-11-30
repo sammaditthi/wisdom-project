@@ -1257,10 +1257,10 @@ abstract class AppLocalizations {
   /// **'Text sources'**
   String get anumodanaTextSources;
 
-  /// Settings > Anumodanā: what tipitaka.lk supplies, and its licence. The licence covers the Buddha Jayanti Pali text only, not the Sinhala translation or the aṭṭhakathā
+  /// Settings > Anumodanā: what tipitaka.lk supplies, and its licence. The licence covers the Buddha Jayanti Pali text and its Sinhala translation, not the aṭṭhakathā
   ///
   /// In en, this message translates to:
-  /// **'The digital edition of the Buddha Jayanti Pali text, its Sinhala translation, and the aṭṭhakathā.\nPali text CC BY-ND 4.0.'**
+  /// **'The digital edition of the Buddha Jayanti Pali text, its Sinhala translation, and the aṭṭhakathā.\nPali text and Sinhala translation under CC BY-ND 4.0.'**
   String get anumodanaTipitakaLkUse;
 
   /// Settings > Anumodanā: the two things SuttaCentral supplies, and its licence. Named, not explained — a credit says what the source gives, as the tipitaka.lk row above it does, and leaves what we do with it to where it is used

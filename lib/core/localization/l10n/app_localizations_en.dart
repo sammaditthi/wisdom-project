@@ -658,7 +658,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get anumodanaTipitakaLkUse =>
-      'The digital edition of the Buddha Jayanti Pali text, its Sinhala translation, and the aṭṭhakathā.\nPali text CC BY-ND 4.0.';
+      'The digital edition of the Buddha Jayanti Pali text, its Sinhala translation, and the aṭṭhakathā.\nPali text and Sinhala translation under CC BY-ND 4.0.';
 
   @override
   String get anumodanaSuttaCentralUse =>

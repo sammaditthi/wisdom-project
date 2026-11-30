@@ -26,9 +26,9 @@ decision taken knowingly on 2026-10-24.
 What the two licences require:
 
 - **The canon text — CC BY-ND 4.0** (`LICENSE.md` in the upstream mirror). Four
-  terms, and term 4 is *"Attribution should be given to tipitaka.lk"*. Term 2
-  forbids local modification — errors go to path.nirvana@gmail.com, never into
-  our copy. Term 3 wants an automated or easy sync method, which
+  terms, and term 4 is *"Attribution should be given to tipitaka.lk/pitaka.lk"*.
+  Term 2 forbids local modification — errors go to path.nirvana@gmail.com, never
+  into our copy. Term 3 wants an automated or easy sync method, which
   `scripts/bjt-sync-regen/sync-regen.sh` satisfies, and
   `release_all_dryrun.sh` reports when the vendored canon has fallen behind.
 - **The dictionary — CC BY-NC-SA 4.0**, carried in `dpd.db`'s own `db_info`
@@ -36,14 +36,12 @@ What the two licences require:
   Attribution, share-alike and non-commercial. Free app, so NC is fine; the
   notice is not optional.
 
-**Unresolved:** that licence covers *"the Buddha Jayanthi Pali text"* only. The
-Sinhala translation and the aṭṭhakathā have no stated terms in the upstream repo
-— its README says only "check the LICENSE file if you wish to extract any
-content". Ask path.nirvana what covers them rather than assuming the same file
+**Unresolved: the aṭṭhakathā.** Since 2026-11-10 (upstream `134d6ae`) the
+licence covers the Buddha Jayanthi Pali text and its Sinhala translation. The
+aṭṭhakathā still has no stated terms in the upstream repo — its README says
+only "check the LICENSE file if you wish to extract any content". Ask
+path.nirvana in the D5 email what covers it, rather than assuming the same file
 does.
-
-The answer also settles what covers the Sinhala translation and the
-aṭṭhakathā, which the same email has to ask about.
 
 ### 2. Cloudflare injects a script the CSP refuses
 

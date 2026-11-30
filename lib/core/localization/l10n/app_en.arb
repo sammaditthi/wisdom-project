@@ -1011,9 +1011,9 @@
   "@anumodanaTextSources": {
     "description": "Settings > Anumodanā: section header above the editions the app's text comes from"
   },
-  "anumodanaTipitakaLkUse": "The digital edition of the Buddha Jayanti Pali text, its Sinhala translation, and the aṭṭhakathā.\nPali text CC BY-ND 4.0.",
+  "anumodanaTipitakaLkUse": "The digital edition of the Buddha Jayanti Pali text, its Sinhala translation, and the aṭṭhakathā.\nPali text and Sinhala translation under CC BY-ND 4.0.",
   "@anumodanaTipitakaLkUse": {
-    "description": "Settings > Anumodanā: what tipitaka.lk supplies, and its licence. The licence covers the Buddha Jayanti Pali text only, not the Sinhala translation or the aṭṭhakathā"
+    "description": "Settings > Anumodanā: what tipitaka.lk supplies, and its licence. The licence covers the Buddha Jayanti Pali text and its Sinhala translation, not the aṭṭhakathā"
   },
   "anumodanaSuttaCentralUse": "English translations and sutta numbering.\nCC0 1.0.",
   "@anumodanaSuttaCentralUse": {
