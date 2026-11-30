@@ -171,9 +171,10 @@ Shipped: Home with a Today card showing dawn, midday and the next uposatha
 
 | What | For | Stage | Doc |
 |---|---|---|---|
-| Pali chanting (tipitaka.lk recordings) by section or whole sutta | reader | DesignReady | [plan](docs/todo/audio/tipitaka-tts-implementation-plan.md) |
-| Hear a Pali word in the dictionary | scholar | DesignReady | same plan |
+| Pali chanting (tipitaka.lk recordings) by section or whole sutta; the Abhidhamma later | reader | DesignReady | [plan](docs/todo/audio/pali-chanting-audio.md) |
+| Hear a Pali word in the dictionary | scholar | DesignReady | [plan](docs/todo/audio/tipitaka-tts-implementation-plan.md) |
 | The Sinhala translation read aloud, made once with a TTS model | reader | DesignReady | same plan |
+| Download a chanting recording to listen offline | reader | Idea | |
 | A timer for chanting | reader | Idea | |
 | A standard Pirith playlist | reader | Idea | |
 
@@ -250,6 +251,8 @@ Not planned. Kept so the ideas aren't lost.
   pulls against *Your data is yours*.
 - Licences for showing SuttaCentral or Mahamevnawa text inside the app.
 - Tell DPD the app uses their dictionary.
+- Ask tipitaka.lk about the recordings and word-timing files added since
+  October 2026, and how to credit the reciter.
 
 ## Permissions in hand
 

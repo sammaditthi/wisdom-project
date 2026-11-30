@@ -1,30 +1,30 @@
 # Tipitaka Reader — Text-to-Speech: Implementation Plan
 
-**Status:** Build spec for the dev team / coding agent. **Reframed 2026-07-05 (see §0):** Pali listening is the *existing human recordings*, **not** TTS; TTS now scopes to **Pali single words (live+cached)** + **the whole Sinhala corpus (pre-rendered)**; sentence-level alignment and on-device are both dropped. The TTS pipeline detail (§2) stands unchanged — it's exactly what Phase 2 and the Sinhala mirror build on.
+**Status:** Build spec for the dev team / coding agent. **Reframed 2026-07-05 (see §0):** Pali listening is the *existing human recordings*, **not** TTS; TTS now scopes to **Pali single words (live+cached)** + **the whole Sinhala corpus (pre-rendered)**; sentence-level alignment and on-device are both dropped. The TTS pipeline detail (§2) stands unchanged — it's exactly what Phase 2 and the Sinhala mirror build on. **2026-11-30:** Pali chanting (old Phase 1) is its own plan now: [pali-chanting-audio.md](pali-chanting-audio.md).
 
 ---
 
 ## 0. Scope & phasing (decided 2026-07-05 — read first; supersedes the old stage model)
 
-**Two audio sources, not one.** The original plan assumed TTS synthesizes *everything*. It doesn't. Pali listening **already exists** as human chanting recordings from the tipitaka.lk project (`.m4a` files + **entry-level** timestamp `.txt` labels + `file-map.json`; documented in `tipitaka.lk/how-audio-works.txt`). TTS's job narrows to the gaps:
+**Two audio sources, not one.** The original plan assumed TTS synthesizes *everything*. It doesn't. Pali listening **already exists** as human chanting recordings from the tipitaka.lk project, with paragraph and word timings ([pali-chanting-audio.md](pali-chanting-audio.md)). TTS's job narrows to the gaps:
 
 | Audio need | Source | Granularity |
 | --- | --- | --- |
-| Pali sutta / paragraph listening | **existing human recordings** (already built) | entry (paragraph); finer = **player seek** |
+| Pali sutta / paragraph listening | **existing human recordings** ([own plan](pali-chanting-audio.md)) | paragraph; word timings exist |
 | Pali single word (tap a word) | **TTS — live + cached** (one model) | the word |
 | Sinhala sutta / paragraph | **TTS — pre-rendered** on the Mac, served static | entry (mirror of the Pali entries) |
 | Sinhala single word | **not needed** (the audience knows Sinhala); worst case reuse the Pali word endpoint | — |
 
 **Why the split (settled in the design conversation):**
-- You **cannot slice a word out of the chanted recordings** — forced alignment on chanting is infeasible (no Pali acoustic model; chanting ≠ speech). So single words **must** be synthesized.
+- **Word timings exist** in tipitaka.lk's recordings since 2026-10, so a word *can* now be cut from the chanting. Words stay TTS until Phase 2 re-checks this: a chanted word is chanting, not citation pronunciation, and many headwords are never chanted in their dictionary form.
 - Pre-generating a whole robot-voice Pali canon just to harvest word slices is wasteful *and* sounds worse than an isolated synth → **synthesize a word only when tapped, cache it on R2** (organically bounded; never a million files — that was the hard "no per-word files" rule, DPD has >1M headwords).
 - Sinhala has **no recordings at all** → pre-render the whole covered corpus once on the Mac ($0 compute), serve static.
-- **No sentence-level alignment.** Entry (paragraph) is the floor; users scrub the player for anything finer. Sentence-chunking survives only as the model's *input-length ceiling* (§1), not as a highlight tier.
+- **No sentence-level highlighting for TTS audio.** Paragraph is the floor; users scrub the player for anything finer. Sentence-chunking survives only as the model's *input-length ceiling* (§1), not as a highlight tier.
 
 **Runtime = static files on R2 + exactly ONE live model** — the Pali single-word endpoint (Cloud Run scale-to-zero), which fires only on a cache miss ≈ $0.
 
 **Build phases:**
-- **Phase 1 — Pali sutta/entry playback from the existing recordings.** *No synthesis.* Integrate tipitaka.lk's audio + entry labels + `file-map` into the app: entry-level highlight, tap-entry-to-play, player seek. This is "what we already have," ported in.
+- **Phase 1 — Pali chanting from the existing recordings.** *No synthesis.* Now its own plan: [pali-chanting-audio.md](pali-chanting-audio.md).
 - **Phase 2 — Single-word TTS.** Stand up the TTS pipeline (§2) for the **single-word** case only: tap a Pali word → synthesize (live) → cache on R2 → play. One model, Pali voice.
 - **Sinhala mirror (parallel with / after Phase 2).** The *same* TTS pipeline, run as a **Mac batch**: pre-render every entry's Sinhala audio → R2, mirroring the Pali entry structure. Reuses everything from Phase 2; differs only in the romanizer (`si`) and in running offline in bulk rather than live.
 - **Dropped: on-device** (old Stage 3, see §5) — the audience has low-end phones, and the new architecture already reaches ≈ $0 without it.
@@ -35,7 +35,7 @@
 
 ## 1. Architecture (the spine, true across all stages)
 
-> **Scope (per §0):** this spine serves the **TTS-produced** audio only — **Pali single words** (live) and the **full Sinhala corpus** (pre-rendered batch). **Pali paragraph/sutta listening does not pass through here** — it plays the existing human recordings (entry-level labels + `file-map`). So in the "three use cases" below, the **single-word** row is the live Pali path; the **paragraph / whole-sutta** rows apply to **Sinhala** (run as a Mac batch, not live streaming). Highlighting is **entry-level**; the sentence chunking described below is only the model's input-length ceiling, *not* a highlight tier.
+> **Scope (per §0):** this spine serves the **TTS-produced** audio only — **Pali single words** (live) and the **full Sinhala corpus** (pre-rendered batch). **Pali paragraph/sutta listening does not pass through here** — it plays the existing human recordings ([pali-chanting-audio.md](pali-chanting-audio.md)). So in the "three use cases" below, the **single-word** row is the live Pali path; the **paragraph / whole-sutta** rows apply to **Sinhala** (run as a Mac batch, not live streaming). Highlighting is **entry-level**; the sentence chunking described below is only the model's input-length ceiling, *not* a highlight tier.
 
 One method, one response shape. The **atomic unit is a *segment*** (any text the caller wants spoken as one playable thing). A **sentence is the chunking *ceiling*, not the unit** — long segments are split down to sentence-sized chunks because the model degrades past ~15 s of input; short ones (a single word) pass through as one chunk.
 
@@ -333,7 +333,7 @@ Kept here only as a note of what it *would* entail if ever revived: export the V
 
 ## 6. Decisions for the team to confirm
 
-1. **Phasing** (§0) — confirm the reframed model: **Phase 1** = Pali sutta/entry from the *existing recordings* (no TTS); **Phase 2** = single-word TTS (Pali live+cached); **Sinhala** = pre-rendered mirror (Mac batch → R2); **sentence-level and on-device both dropped**. (Supersedes the old Stage 1/2/3 "live-TTS-everything" reading.)
+1. **Phasing** (§0) — confirm the reframed model: **Phase 1** = Pali chanting from the *existing recordings* (no TTS; now [its own plan](pali-chanting-audio.md)); **Phase 2** = single-word TTS (Pali live+cached); **Sinhala** = pre-rendered mirror (Mac batch → R2); **sentence-level and on-device both dropped**. (Supersedes the old Stage 1/2/3 "live-TTS-everything" reading.)
 2. **Source script** of Pali in your BJT JSON — assumed **Sinhala script**; confirm (routes the romanizer).
 3. **Paragraph numbers** — assumed **not voiced**; confirm.
 4. **Sinhala romanizer (Stage 1.2)** — resolved: `@pnfo/singlish-search` `sinhalaToRomanConvert` (MIT, rule-based, Dart-portable). Remaining: a quality-gate listen on Sinhala output. Pali (Stage 1.1) uses `@pnfo/pali-converter`.
@@ -377,7 +377,7 @@ CDN cost is **two meters**: *storage* (what you keep — cheap, ignore it) and *
 - **Cloudflare R2:** 10 GB free storage + **zero egress, ever** + 10M reads / 1M writes free per month. Zero-egress is the whole reason — serving a popular sutta a million times stays $0.
 - **Do NOT store audio on Google Cloud Storage** despite the model running on GCP — GCS charges egress (~$0.08–0.12/GB), exactly the meter to avoid. Keep them split: Cloud Run **writes** new clips to R2; **all playback is served from R2**. GCP only ever sees the rare cold synth.
 - **Serve from an R2 public bucket on a custom domain** (the sanctioned media path), not by proxying heavy media through Cloudflare's free CDN plan (acceptable-use limits on media).
-- **Sizing:** speech at **Opus ~32 kbps** (or mp3 64 kbps), mono ≈ **15–30 MB/hour** → 10 GB ≈ **350–650 hours**. The **whole Sinhala corpus is pre-rendered** (§0), and the recorded corpus is **~12 hours of voice** → the Sinhala mirror is **~180–360 MB** (≈ **2–4% of R2's 10 GB free tier**). Even if the Pali recordings also move onto R2 (~similar duration), both together stay **under ~0.7 GB** — no overage scenario at all, comfortably inside the free tier, egress $0. **Pali single-word clips stay lazy** (cache-on-tap), a tiny bounded set. Storage is a genuine non-issue.
+- **Sizing:** speech at **Opus ~32 kbps** (or mp3 64 kbps), mono ≈ **15–30 MB/hour** → 10 GB ≈ **350–650 hours**. The **whole Sinhala corpus is pre-rendered** (§0). *Corrected 2026-11-30:* the recordings are not ~12 hours. The 2023 set alone is ~550 hours (measured 2026-11-29), and the Pali chanting fills most of prod's free 10 GB. A Sinhala mirror of similar length would be several GB, so it goes on the **dev account's R2** if prod is full (user, 2026-11-29). **Pali single-word clips stay lazy** (cache-on-tap), a tiny bounded set.
 
 ### 7.4 Endgame — pre-rendered static + one live endpoint
 
@@ -385,7 +385,7 @@ The zero-idle-cost end state **is already the design**, not a future stage: **ev
 
 ### 7.5 Recommended nimble setup (no sponsors)
 
-1. **Pali listening → existing human recordings on R2** (no synthesis); serve static — entry-level labels drive highlight + player seek.
+1. **Pali listening → existing human recordings on R2** (no synthesis): [pali-chanting-audio.md](pali-chanting-audio.md).
 2. **Sinhala → pre-render the whole covered corpus once on the Mac → R2** (static mirror of the Pali entries).
 3. **Pali single word → Cloud Run `--min-instances=0`** (free while sleeping); cache each tapped word to R2; accept cold-start only on the first-ever tap of a given word.
 4. **Audio → Cloudflare R2** public bucket on a custom domain (free/near-free storage, zero egress); **encode Opus ~32 kbps**.
