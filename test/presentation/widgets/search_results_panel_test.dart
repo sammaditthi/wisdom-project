@@ -2,8 +2,8 @@
 ///
 /// These complement the E2E integration tests in `integration_test/search/`.
 /// Only scenarios that need exact state are kept here: loading states, error
-/// states, boundary badge values, "See all", group expansion and callback
-/// wiring.
+/// states, boundary badge values, "See all", group expansion, the sutta
+/// reference jump row and callback wiring.
 library;
 
 import 'dart:io' show SocketException;
@@ -27,6 +27,8 @@ import 'package:the_wisdom_project/presentation/keyboard/search_result_stops.dar
 import 'package:the_wisdom_project/presentation/providers/search_provider.dart';
 import 'package:the_wisdom_project/presentation/providers/search_results_focus_provider.dart';
 import 'package:the_wisdom_project/presentation/providers/search_state.dart';
+import 'package:the_wisdom_project/presentation/providers/suttacentral_provider.dart';
+import 'package:the_wisdom_project/presentation/widgets/common/status_message_view.dart';
 import 'package:the_wisdom_project/presentation/widgets/search/highlighted_fts_search_text.dart';
 import 'package:the_wisdom_project/presentation/widgets/search/search_results_panel.dart';
 import 'package:the_wisdom_project/presentation/widgets/search/secondary_match_tile.dart';
@@ -646,5 +648,75 @@ void main() {
         expect(find.text('බ්‍රහ්මජාලසූත්‍රය'), findsNothing);
       },
     );
+  });
+
+  // ── Sutta reference jump row ("MN15") ─────────────────────────────────────
+  //
+  // A sutta reference adds a jump row above the results. The normal search
+  // still runs and finds nothing for "MN15"; no tab may say "no results" under
+  // the sutta the row already shows.
+  group('SearchResultsPanel — sutta reference jump row', () {
+    // MN 15 as sc-to-bjt.json and tree.json have it.
+    const mn15 = TipitakaTreeNode(
+      nodeKey: 'mn-1-2-5',
+      paliName: 'අනුමානසුත්තං',
+      sinhalaName: 'අනුමාන සූත්‍රය',
+      hierarchyLevel: 2,
+      entryPageIndex: 37,
+      entryIndexInPage: 0,
+      parentNodeKey: 'mn-1-2',
+      contentFileId: 'mn-1-2',
+    );
+
+    final overrides = <Override>[
+      suttaCentralRefResolverProvider.overrideWith(
+        (ref) => const SuttaCentralRefResolver({'mn15': 'mn-1-2-5'}),
+      ),
+      navigationTreeProvider.overrideWith((ref) async => [mn15]),
+    ];
+
+    // The normal search ran and found nothing, on every tab.
+    SearchState emptySearch(String query, SearchResultType tab) => SearchState(
+      rawQueryText: query,
+      effectiveQueryText: query,
+      selectedResultType: tab,
+      groupedResults: const AsyncValue.data(
+        GroupedSearchResult(resultsByType: {}),
+      ),
+      fullResults: const AsyncValue.data([]),
+    );
+
+    // One per empty branch: Top results reads groupedResults, every other tab
+    // reads fullResults.
+    for (final tab in [SearchResultType.topResults, SearchResultType.title]) {
+      testWidgets('"MN15" on ${tab.name}: the jump row, no empty message', (
+        tester,
+      ) async {
+        await _pumpPanel(
+          tester,
+          state: emptySearch('MN15', tab),
+          overrides: overrides,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('MN 15'), findsOneWidget);
+        expect(find.byType(StatusMessageView), findsNothing);
+      });
+    }
+
+    // Control: the message only goes when a jump row stands in for it.
+    testWidgets('no jump row: an empty search still says "No results found"', (
+      tester,
+    ) async {
+      await _pumpPanel(
+        tester,
+        state: emptySearch('anumana', SearchResultType.topResults),
+        overrides: overrides,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('MN 15'), findsNothing);
+      expect(find.text('No results found'), findsOneWidget);
+    });
   });
 }

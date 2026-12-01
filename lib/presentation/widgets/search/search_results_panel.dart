@@ -42,6 +42,9 @@ class SearchResultsPanel extends ConsumerWidget {
     // Which sutta each FTS row belongs to — null until the tree loads, and the
     // stored key stands in until it does.
     final resolver = ref.watch(readerUnitResolverProvider).value;
+    // A shown jump row is a result, so no tab says "no results" under it.
+    final reference = ref.watch(referenceSearchResultProvider);
+    final hasJumpRow = reference != null;
 
     // Tab walks the panel as it shows: chips, tabs, then results, before it
     // moves on. The results are one block in that order, placed where the
@@ -78,7 +81,11 @@ class SearchResultsPanel extends ConsumerWidget {
                         // open that sutta). In-memory lookup, so it appears
                         // instantly above the FTS results, independent of the
                         // active tab or whether FTS has finished loading.
-                        _ReferenceResultRow(onResultTap: onResultTap),
+                        if (reference != null)
+                          _ReferenceResultTile(
+                            result: reference,
+                            onTap: () => onResultTap?.call(reference),
+                          ),
                         // Results list - different view for "All" tab vs
                         // specific category
                         Expanded(
@@ -95,6 +102,7 @@ class SearchResultsPanel extends ConsumerWidget {
                                   searchState.isPhraseSearch,
                                   searchState.isExactMatch,
                                   resolver,
+                                  hasJumpRow,
                                 )
                               : _buildResultTypeTabContent(
                                   context,
@@ -108,6 +116,7 @@ class SearchResultsPanel extends ConsumerWidget {
                                   searchState.isPhraseSearch,
                                   searchState.isExactMatch,
                                   resolver,
+                                  hasJumpRow,
                                 ),
                         ),
                       ],
@@ -133,6 +142,7 @@ class SearchResultsPanel extends ConsumerWidget {
     bool isPhraseSearch,
     bool isExactMatch,
     ReaderUnitResolver? resolver,
+    bool hasJumpRow,
   ) {
     // Loading state
     if (isLoading) {
@@ -155,6 +165,7 @@ class SearchResultsPanel extends ConsumerWidget {
 
     // Valid query - searched but no results
     if (categorizedResults.isEmpty) {
+      if (hasJumpRow) return const SizedBox.shrink();
       return StatusMessageView(
         variant: StatusVariant.empty,
         title: AppLocalizations.of(context).noResultsFound,
@@ -271,6 +282,7 @@ class SearchResultsPanel extends ConsumerWidget {
     bool isPhraseSearch,
     bool isExactMatch,
     ReaderUnitResolver? resolver,
+    bool hasJumpRow,
   ) {
     return fullResults.when(
       loading: () => const StatusMessageView(variant: StatusVariant.loading),
@@ -286,6 +298,7 @@ class SearchResultsPanel extends ConsumerWidget {
         }
         // Valid query - no results
         if (results.isEmpty) {
+          if (hasJumpRow) return const SizedBox.shrink();
           return StatusMessageView(
             variant: StatusVariant.empty,
             title: l10n.statusNoResultsForCategory(
@@ -681,26 +694,6 @@ class _CountBadge extends StatelessWidget {
           Text(displayText, style: style),
         ],
       ),
-    );
-  }
-}
-
-/// Watches [referenceSearchResultProvider] and renders a pinned "jump to this
-/// sutta" tile when the current query is a canonical reference (e.g. "SN 15.3");
-/// otherwise nothing. Kept above the FTS results so a reference jump is always
-/// the first thing offered.
-class _ReferenceResultRow extends ConsumerWidget {
-  final void Function(SearchResult result)? onResultTap;
-
-  const _ReferenceResultRow({this.onResultTap});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final result = ref.watch(referenceSearchResultProvider);
-    if (result == null) return const SizedBox.shrink();
-    return _ReferenceResultTile(
-      result: result,
-      onTap: () => onResultTap?.call(result),
     );
   }
 }

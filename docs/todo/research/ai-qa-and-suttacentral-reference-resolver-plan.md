@@ -510,7 +510,7 @@ Net: chat → `shared_preferences`; resolver → in-memory JSON map; hybrid (lat
    whole canon (2026-11-02). *(Part B)*
 5. ✅ **DONE — Search by reference** — `SearchResultType.reference` (excluded
    from the tab bar) + a pinned in-memory reference tile above FTS results
-   (`referenceSearchResultProvider` + `_ReferenceResultRow`), reusing the normal
+   (`referenceSearchResultProvider` + `_ReferenceResultTile`), reusing the normal
    tap→open path. Resolves any uid in the map. *(Part C — ships independently of RAG)*
 6. ◑ **IN PROGRESS (2026-07-06) — RAG deep-links** — citation `uid` resolved
    client-side → `TipitakaLink` → LinkOpener → reader tab; bottom-sheet citation UI;
