@@ -5,13 +5,13 @@ import '../../../core/localization/l10n/app_localizations.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../domain/entities/reader/reader_unit.dart';
 import '../../../domain/entities/search/grouped_fts_match.dart';
-import '../../../domain/entities/search/grouped_search_result.dart';
 import '../../../domain/entities/search/search_result_type.dart';
 import '../../../domain/entities/search/search_result.dart';
 import '../../providers/reader_unit_provider.dart';
 import '../../providers/reference_search_provider.dart';
 import '../../providers/search_provider.dart';
 import '../../providers/search_results_focus_provider.dart';
+import '../../providers/search_state.dart';
 import '../../utils/search_result_labels.dart';
 import '../common/mouse_drag_scroll.dart';
 import '../common/status_message_view.dart';
@@ -37,8 +37,15 @@ class SearchResultsPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final searchState = ref.watch(searchStateProvider);
     final theme = Theme.of(context);
+    // Only what the tab bar shows; the open tab gets these from here too and
+    // selects the rest itself.
+    final selectedResultType = ref.watch(
+      searchStateProvider.select((s) => s.selectedResultType),
+    );
+    final countByResultType = ref.watch(
+      searchStateProvider.select((s) => s.countByResultType),
+    );
     // Which sutta each FTS row belongs to — null until the tree loads, and the
     // stored key stands in until it does.
     final resolver = ref.watch(readerUnitResolverProvider).value;
@@ -64,8 +71,8 @@ class SearchResultsPanel extends ConsumerWidget {
               const _PanelHeader(),
               // Category tabs
               _SearchResultsTabBar(
-                selectedResultType: searchState.selectedResultType,
-                countByResultType: searchState.countByResultType,
+                selectedResultType: selectedResultType,
+                countByResultType: countByResultType,
                 onResultTypeSelected: (type) => ref
                     .read(searchStateProvider.notifier)
                     .selectResultType(type),
@@ -90,33 +97,20 @@ class SearchResultsPanel extends ConsumerWidget {
                         // specific category
                         Expanded(
                           child:
-                              searchState.selectedResultType ==
-                                  SearchResultType.topResults
-                              ? _buildTopResultsTabContent(
-                                  context,
-                                  ref,
-                                  searchState.isLoading,
-                                  searchState.groupedResults,
-                                  searchState.countByResultType,
-                                  searchState.effectiveQueryText,
-                                  searchState.isPhraseSearch,
-                                  searchState.isExactMatch,
-                                  resolver,
-                                  hasJumpRow,
+                              selectedResultType == SearchResultType.topResults
+                              ? _TopResultsTab(
+                                  countByResultType: countByResultType,
+                                  resolver: resolver,
+                                  hasJumpRow: hasJumpRow,
+                                  onResultTap: onResultTap,
                                 )
-                              : _buildResultTypeTabContent(
-                                  context,
-                                  ref,
-                                  theme,
-                                  searchState.fullResults,
-                                  searchState.selectedResultType,
-                                  searchState.effectiveQueryText,
-                                  searchState.countByResultType[searchState
-                                      .selectedResultType],
-                                  searchState.isPhraseSearch,
-                                  searchState.isExactMatch,
-                                  resolver,
-                                  hasJumpRow,
+                              : _ResultTypeTab(
+                                  resultType: selectedResultType,
+                                  totalCount:
+                                      countByResultType[selectedResultType],
+                                  resolver: resolver,
+                                  hasJumpRow: hasJumpRow,
+                                  onResultTap: onResultTap,
                                 ),
                         ),
                       ],
@@ -130,20 +124,31 @@ class SearchResultsPanel extends ConsumerWidget {
       ),
     );
   }
+}
 
-  /// Builds the content for the "All" tab showing categorized results
-  Widget _buildTopResultsTabContent(
-    BuildContext context,
-    WidgetRef ref,
-    bool isLoading,
-    AsyncValue<GroupedSearchResult?> topResults,
-    Map<SearchResultType, int> countByResultType,
-    String effectiveQuery,
-    bool isPhraseSearch,
-    bool isExactMatch,
-    ReaderUnitResolver? resolver,
-    bool hasJumpRow,
-  ) {
+/// The "All" tab: the first few results of each category, under its header.
+class _TopResultsTab extends ConsumerWidget {
+  const _TopResultsTab({
+    required this.countByResultType,
+    required this.resolver,
+    required this.hasJumpRow,
+    this.onResultTap,
+  });
+
+  final Map<SearchResultType, int> countByResultType;
+  final ReaderUnitResolver? resolver;
+  final bool hasJumpRow;
+  final void Function(SearchResult result)? onResultTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isLoading = ref.watch(searchStateProvider.select((s) => s.isLoading));
+    final topResults = ref.watch(
+      searchStateProvider.select((s) => s.groupedResults),
+    );
+    final highlight = ref.watch(searchStateProvider.select(_highlightOf));
+    final l10n = AppLocalizations.of(context);
+
     // Loading state
     if (isLoading) {
       return const StatusMessageView(variant: StatusVariant.loading);
@@ -151,7 +156,7 @@ class SearchResultsPanel extends ConsumerWidget {
 
     // Search failed - same message as the other tabs
     if (topResults case AsyncError(:final error)) {
-      return _errorView(context, error);
+      return _SearchErrorView(error);
     }
 
     // Invalid query - didn't search
@@ -159,7 +164,7 @@ class SearchResultsPanel extends ConsumerWidget {
     if (categorizedResults == null) {
       return StatusMessageView(
         variant: StatusVariant.invalid,
-        title: AppLocalizations.of(context).statusInvalidQuery,
+        title: l10n.statusInvalidQuery,
       );
     }
 
@@ -168,7 +173,7 @@ class SearchResultsPanel extends ConsumerWidget {
       if (hasJumpRow) return const SizedBox.shrink();
       return StatusMessageView(
         variant: StatusVariant.empty,
-        title: AppLocalizations.of(context).noResultsFound,
+        title: l10n.noResultsFound,
       );
     }
 
@@ -179,7 +184,6 @@ class SearchResultsPanel extends ConsumerWidget {
           .expand((entry) => entry.value),
     );
 
-    // Build categorized results - use grouped tiles for fullText, dictionary tiles for definitions
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,10 +197,7 @@ class SearchResultsPanel extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SearchSectionHeader(
-                      label: searchResultTypeLabel(
-                        resultType,
-                        AppLocalizations.of(context),
-                      ),
+                      label: searchResultTypeLabel(resultType, l10n),
                       // Hidden until counts load, and when the section shows them all.
                       action: count != null && count > results.length
                           ? SearchLinkButton(
@@ -204,35 +205,18 @@ class SearchResultsPanel extends ConsumerWidget {
                                   .read(searchStateProvider.notifier)
                                   .selectResultType(resultType),
                               icon: Icons.arrow_forward,
-                              label: AppLocalizations.of(context).seeAll,
+                              label: l10n.seeAll,
                             )
                           : null,
                     ),
-                    // Use appropriate tile type for each result type
-                    if (resultType == SearchResultType.fullText)
-                      ..._buildGroupedFTSResults(
-                        results,
-                        effectiveQuery,
-                        isPhraseSearch,
-                        isExactMatch,
-                        resolver,
-                        showEditionBadge,
-                      )
-                    else if (resultType == SearchResultType.definition)
-                      ...results.map(
-                        (result) => DictionarySearchResultTile(result: result),
-                      )
-                    else
-                      ...results.map(
-                        (result) => SearchResultTile(
-                          searchResult: result,
-                          effectiveQuery: effectiveQuery,
-                          isPhraseSearch: isPhraseSearch,
-                          isExactMatch: isExactMatch,
-                          showEditionBadge: showEditionBadge,
-                          onTap: () => onResultTap?.call(result),
-                        ),
-                      ),
+                    ..._resultRows(
+                      resultType,
+                      results,
+                      highlight: highlight,
+                      resolver: resolver,
+                      showEditionBadge: showEditionBadge,
+                      onResultTap: onResultTap,
+                    ),
                   ],
                 );
               }),
@@ -241,52 +225,35 @@ class SearchResultsPanel extends ConsumerWidget {
       ),
     );
   }
+}
 
-  /// Builds grouped FTS result tiles from a list of search results
-  List<Widget> _buildGroupedFTSResults(
-    List<SearchResult> results,
-    String effectiveQuery,
-    bool isPhraseSearch,
-    bool isExactMatch,
-    ReaderUnitResolver? resolver,
-    bool showEditionBadge,
-  ) {
-    final groupedResults = GroupedFTSMatch.fromSearchResults(
-      results,
-      resolver: resolver,
+/// A single category's tab (Titles, Full text, Definitions): every loaded
+/// result, with a footer when the list is cut short.
+class _ResultTypeTab extends ConsumerWidget {
+  const _ResultTypeTab({
+    required this.resultType,
+    required this.totalCount,
+    required this.resolver,
+    required this.hasJumpRow,
+    this.onResultTap,
+  });
+
+  final SearchResultType resultType;
+  final int? totalCount;
+  final ReaderUnitResolver? resolver;
+  final bool hasJumpRow;
+  final void Function(SearchResult result)? onResultTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fullResults = ref.watch(
+      searchStateProvider.select((s) => s.fullResults),
     );
-    return groupedResults
-        .map(
-          (group) => GroupedFTSTile(
-            group: group,
-            effectiveQuery: effectiveQuery,
-            isPhraseSearch: isPhraseSearch,
-            isExactMatch: isExactMatch,
-            showEditionBadge: showEditionBadge,
-            onPrimaryTap: (result) => onResultTap?.call(result),
-            onSecondaryTap: (result) => onResultTap?.call(result),
-          ),
-        )
-        .toList();
-  }
+    final highlight = ref.watch(searchStateProvider.select(_highlightOf));
 
-  /// Builds the content for specific category tabs (Title, Content, Definition)
-  Widget _buildResultTypeTabContent(
-    BuildContext context,
-    WidgetRef ref,
-    ThemeData theme,
-    AsyncValue<List<SearchResult>?> fullResults,
-    SearchResultType selectedResultType,
-    String effectiveQuery,
-    int? totalCount,
-    bool isPhraseSearch,
-    bool isExactMatch,
-    ReaderUnitResolver? resolver,
-    bool hasJumpRow,
-  ) {
     return fullResults.when(
       loading: () => const StatusMessageView(variant: StatusVariant.loading),
-      error: (error, stack) => _errorView(context, error),
+      error: (error, stack) => _SearchErrorView(error),
       data: (results) {
         final l10n = AppLocalizations.of(context);
         // Invalid query - didn't search
@@ -302,111 +269,111 @@ class SearchResultsPanel extends ConsumerWidget {
           return StatusMessageView(
             variant: StatusVariant.empty,
             title: l10n.statusNoResultsForCategory(
-              searchResultTypeLabel(selectedResultType, l10n).toLowerCase(),
+              searchResultTypeLabel(resultType, l10n).toLowerCase(),
             ),
           );
         }
-
-        // Check if DB has more results than currently displayed.
-        // When true, we append a footer row showing "Viewing X out of Y".
-        final hasMoreResults =
-            totalCount != null && totalCount > results.length;
 
         // Titles and full text drop the edition badge when it tells no rows
         // apart; the divider then starts where the text does. Definitions
         // always keep their dictionary badge.
-        final showEditionBadge =
-            selectedResultType != SearchResultType.definition &&
-            _hasMixedEditions(results);
-        final dividerIndent = ResultBadge.textStart(context, showEditionBadge);
+        final isDefinition = resultType == SearchResultType.definition;
+        final showEditionBadge = !isDefinition && _hasMixedEditions(results);
+        final dividerIndent = ResultBadge.textStart(
+          context,
+          isDefinition || showEditionBadge,
+        );
 
-        // Use grouped tiles for fullText tab
-        if (selectedResultType == SearchResultType.fullText) {
-          final groupedResults = GroupedFTSMatch.fromSearchResults(
-            results,
-            resolver: resolver,
-          );
-          return ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: hasMoreResults
-                ? groupedResults.length + 1
-                : groupedResults.length,
-            separatorBuilder: (context, index) => Divider(
-              height: 1,
-              indent: dividerIndent,
-              color: theme.colorScheme.outlineVariant,
-            ),
-            itemBuilder: (context, index) {
-              // Render footer as the last item when results are truncated
-              if (hasMoreResults && index == groupedResults.length) {
-                return _footer(context, results.length, totalCount);
-              }
+        final rows = _resultRows(
+          resultType,
+          results,
+          highlight: highlight,
+          resolver: resolver,
+          showEditionBadge: showEditionBadge,
+          onResultTap: onResultTap,
+        );
+        // 0 while counts load, so no footer until they do.
+        final total = totalCount ?? 0;
+        final hasMoreResults = total > results.length;
 
-              return GroupedFTSTile(
-                group: groupedResults[index],
-                effectiveQuery: effectiveQuery,
-                isPhraseSearch: isPhraseSearch,
-                isExactMatch: isExactMatch,
-                showEditionBadge: showEditionBadge,
-                onPrimaryTap: (result) => onResultTap?.call(result),
-                onSecondaryTap: (result) => onResultTap?.call(result),
-              );
-            },
-          );
-        }
-
-        // Use DictionarySearchResultTile for definition results
-        if (selectedResultType == SearchResultType.definition) {
-          return ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: hasMoreResults ? results.length + 1 : results.length,
-            separatorBuilder: (context, index) => Divider(
-              height: 1,
-              indent: ResultBadge.textStart(context, true),
-              color: theme.colorScheme.outlineVariant,
-            ),
-            itemBuilder: (context, index) {
-              if (hasMoreResults && index == results.length) {
-                return _footer(context, results.length, totalCount);
-              }
-
-              return DictionarySearchResultTile(result: results[index]);
-            },
-          );
-        }
-
-        // Regular tiles for other result types (title)
         return ListView.separated(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          // Add +1 for footer row when results are truncated
-          itemCount: hasMoreResults ? results.length + 1 : results.length,
+          // One more row for the footer when the list is cut short.
+          itemCount: hasMoreResults ? rows.length + 1 : rows.length,
           separatorBuilder: (context, index) => Divider(
             height: 1,
             indent: dividerIndent,
-            color: theme.colorScheme.outlineVariant,
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
-          itemBuilder: (context, index) {
-            // Render footer as the last item when results are truncated
-            if (hasMoreResults && index == results.length) {
-              return _footer(context, results.length, totalCount);
-            }
-
-            return SearchResultTile(
-              searchResult: results[index],
-              effectiveQuery: effectiveQuery,
-              isPhraseSearch: isPhraseSearch,
-              isExactMatch: isExactMatch,
-              showEditionBadge: showEditionBadge,
-              onTap: () => onResultTap?.call(results[index]),
-            );
-          },
+          itemBuilder: (context, index) => index == rows.length
+              ? _TruncationFooter(shown: results.length, total: total)
+              : rows[index],
         );
       },
     );
   }
+}
 
-  /// A failed search, for every tab.
-  Widget _errorView(BuildContext context, Object error) {
+/// What a row highlights: the query and how it matched. A record compares
+/// field by field, so a `select` of it rebuilds only when one of them changes.
+typedef _Highlight = ({String query, bool isPhrase, bool isExact});
+
+_Highlight _highlightOf(SearchState s) => (
+  query: s.effectiveQueryText,
+  isPhrase: s.isPhraseSearch,
+  isExact: s.isExactMatch,
+);
+
+/// The rows for one category, for both tabs: full text grouped by sutta,
+/// definitions as dictionary tiles, everything else as plain result tiles.
+List<Widget> _resultRows(
+  SearchResultType resultType,
+  List<SearchResult> results, {
+  required _Highlight highlight,
+  required ReaderUnitResolver? resolver,
+  required bool showEditionBadge,
+  required void Function(SearchResult result)? onResultTap,
+}) {
+  return switch (resultType) {
+    SearchResultType.fullText => [
+      for (final group in GroupedFTSMatch.fromSearchResults(
+        results,
+        resolver: resolver,
+      ))
+        GroupedFTSTile(
+          group: group,
+          effectiveQuery: highlight.query,
+          isPhraseSearch: highlight.isPhrase,
+          isExactMatch: highlight.isExact,
+          showEditionBadge: showEditionBadge,
+          onResultTap: onResultTap,
+        ),
+    ],
+    SearchResultType.definition => [
+      for (final result in results) DictionarySearchResultTile(result: result),
+    ],
+    _ => [
+      for (final result in results)
+        SearchResultTile(
+          searchResult: result,
+          effectiveQuery: highlight.query,
+          isPhraseSearch: highlight.isPhrase,
+          isExactMatch: highlight.isExact,
+          showEditionBadge: showEditionBadge,
+          onTap: () => onResultTap?.call(result),
+        ),
+    ],
+  };
+}
+
+/// A failed search, for every tab.
+class _SearchErrorView extends StatelessWidget {
+  const _SearchErrorView(this.error);
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context) {
     // Decide between offline (server unreachable) and generic error.
     // statusVariantForError unwraps Failure and inspects the inner cause.
     // No Retry button: on web the user can refresh the page; on mobile
@@ -423,37 +390,36 @@ class SearchResultsPanel extends ConsumerWidget {
           : l10n.statusErrorDescription,
     );
   }
+}
 
-  /// Footer widget showing truncation info when results exceed display limit.
-  ///
-  /// Displayed at the bottom of the results list when [totalCount] > [displayedCount].
-  /// Shows "Viewing X out of Y results" with decorative dividers on each side.
-  Widget _footer(BuildContext context, int displayedCount, int totalCount) {
-    final theme = Theme.of(context);
+/// "Viewing X out of Y results" under a list that shows fewer than it found.
+class _TruncationFooter extends StatelessWidget {
+  const _TruncationFooter({required this.shown, required this.total});
+
+  final int shown;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final divider = Expanded(
+      child: Divider(
+        color: Theme.of(context).colorScheme.outlineVariant,
+        thickness: 1,
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
       child: Row(
         children: [
-          Expanded(
-            child: Divider(
-              color: theme.colorScheme.outlineVariant,
-              thickness: 1,
-            ),
-          ),
+          divider,
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
-              AppLocalizations.of(context)
-                  .viewingResults(displayedCount, totalCount),
+              AppLocalizations.of(context).viewingResults(shown, total),
               style: context.typography.resultSubtitle,
             ),
           ),
-          Expanded(
-            child: Divider(
-              color: theme.colorScheme.outlineVariant,
-              thickness: 1,
-            ),
-          ),
+          divider,
         ],
       ),
     );

@@ -33,11 +33,8 @@ class GroupedFTSTile extends ConsumerWidget {
   /// Off when every row in the list is from one edition.
   final bool showEditionBadge;
 
-  /// Callback when the primary result is tapped (navigates to first match)
-  final void Function(SearchResult result)? onPrimaryTap;
-
-  /// Callback when a secondary result is tapped (navigates to that specific match)
-  final void Function(SearchResult result)? onSecondaryTap;
+  /// Opens the tapped match: the first one, or one of the rest when shown.
+  final void Function(SearchResult result)? onResultTap;
 
   const GroupedFTSTile({
     super.key,
@@ -46,15 +43,13 @@ class GroupedFTSTile extends ConsumerWidget {
     required this.isPhraseSearch,
     required this.isExactMatch,
     required this.showEditionBadge,
-    this.onPrimaryTap,
-    this.onSecondaryTap,
+    this.onResultTap,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    // Only this group's flag. The panel still rebuilds every tile: see item 5
-    // in docs/todo/performance/perf-top10-killers.md.
+    // Only this group's flag, so expanding a group rebuilds only this tile.
     final isExpanded = ref.watch(
       searchStateProvider.select(
         (s) => s.expandedFTSGroups.contains(group.nodeKey),
@@ -71,7 +66,7 @@ class GroupedFTSTile extends ConsumerWidget {
           isExactMatch: isExactMatch,
           showEditionBadge: showEditionBadge,
           hasLinkBelow: group.hasSecondaryMatches,
-          onTap: () => onPrimaryTap?.call(group.primaryMatch),
+          onTap: () => onResultTap?.call(group.primaryMatch),
         ),
 
         // "See X more" / "Collapse" link (only if there are secondary matches)
@@ -136,7 +131,7 @@ class GroupedFTSTile extends ConsumerWidget {
               effectiveQuery: effectiveQuery,
               isPhraseSearch: isPhraseSearch,
               isExactMatch: isExactMatch,
-              onTap: () => onSecondaryTap?.call(group.secondaryMatches[i]),
+              onTap: () => onResultTap?.call(group.secondaryMatches[i]),
             ),
             // Divider between secondary matches (not after the last one)
             if (i < group.secondaryMatches.length - 1)

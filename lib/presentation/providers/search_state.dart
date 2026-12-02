@@ -181,7 +181,7 @@ class SearchStateNotifier extends StateNotifier<SearchState> {
         effectiveQueryText: effectiveQuery,
         groupedResults: const AsyncValue.data(null), // null = didn't search
         fullResults: const AsyncValue.data(null), // null = didn't search
-        countByResultType: {},
+        countByResultType: const {},
         isLoading: false,
         expandedFTSGroups: const {},
         expandedDefinitions: const {},
@@ -229,7 +229,7 @@ class SearchStateNotifier extends StateNotifier<SearchState> {
     final query = _buildSearchQuery();
     if (query == null) {
       if (_searchRequestId == requestId) {
-        state = state.copyWith(countByResultType: {});
+        state = state.copyWith(countByResultType: const {});
       }
       return;
     }
@@ -241,7 +241,7 @@ class SearchStateNotifier extends StateNotifier<SearchState> {
 
     result.fold(
       // Old counts would sit beside the new results; show none instead.
-      (failure) => state = state.copyWith(countByResultType: {}),
+      (failure) => state = state.copyWith(countByResultType: const {}),
       (counts) => state = state.copyWith(countByResultType: counts),
     );
   }

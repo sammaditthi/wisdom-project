@@ -21,7 +21,7 @@ hurts, the fix, the expected gain, effort, and blast-radius on existing flows.
 | 2 | — *moved to `docs/done/performance/perf-fts-snippet-text-loading.md` (own plan, shipped)* | — | — |
 | 3 | All JSON parsing runs on the UI isolate (tree.json; every sutta page) | Medium | None |
 | 4 | — *moved to `perf-search_label_and_tree_lookup_followups.md` (item 2)* | — | — |
-| 5 | Search widgets watch the entire `searchStateProvider` | Low–Medium | None |
+| 5 | ✅ *Done 2026-12-02 — search panel tabs `select` only what they show* | — | — |
 | 6 | ✅ *Done 2026-11-25 — `Entry.plainText` cached* | — | — |
 | 7 | `formatContentLabel` (Pali letters) re-runs on every rebuild for every label | Low | None |
 | 8 | Per-word `TapGestureRecognizer` allocation in `TextEntryWidget` | High | Medium |
@@ -92,26 +92,14 @@ It is the **same issue** as item 2 (🔴) in
 reuse the data layer's **existing** cached index via `NavigationTreeRepository.getNodeByKey`
 instead of rebuilding `_buildNodeMap`. Tracked there to avoid two sources of truth.
 
-### 5. Search panel & in-page search widgets watch the entire `searchStateProvider`
+### 5. ✅ Done (2026-12-02) — search panel tabs `select` only what they show
 
-**Where:** `SearchResultsPanel` (`lib/presentation/widgets/search/search_results_panel.dart`)
-does `ref.watch(searchStateProvider)`. `GroupedFTSTile` and the panel header (`_PanelHeader`)
-already watch only what they show (`select`), but gain little: the panel rebuilds them anyway.
-The header can't be `const` (it takes `onClose`), so on the Definitions tab its
-`DictionaryFilterChips` rebuild on every keystroke too (four buttons: cheap). `ScopeFilterChips`
-is `const` and selects its own fields, so it escapes.
-
-- **How it affects performance:** `SearchState` changes on every keystroke, and also when
-  counts arrive, a group expands, or recent searches load on focus. Each change rebuilds
-  the tab bar and every visible tile, and each tile redoes its snippet highlight (see B2).
-  While typing, a spinner replaces the tiles, so typing itself costs less than it looks.
-  The list is at most 50 rows and builds only the rows on screen: small today.
-- **How to prevent:** Turn `_buildTopResultsTabContent` and `_buildResultTypeTabContent`
-  into small widgets that each `select` only what they render. That also replaces their
-  ~10 parameters copied out of `searchState`. The header then stops rebuilding too.
-- **Gain:** Fewer rebuilds of the tiles and their highlight work.
-- **Effort:** Low–Medium
-- **Impact to existing flows:** None — same data, finer-grained subscriptions.
+The panel (`lib/presentation/widgets/search/search_results_panel.dart`) watches the open tab,
+the counts, the jump row and the resolver, and hands them down. Each tab `select`s the rest:
+its results, `isLoading` on Top results, and the query it highlights. Expanding a group now
+rebuilds only that tile. Recent searches and the raw query text rebuild nothing here; a filter
+change does only through the new search it starts. Counts arriving still rebuild the open tab
+once, since it shows them.
 
 ### 6. ✅ Done (2026-11-25) — `Entry.plainText` cached
 
@@ -127,8 +115,8 @@ search's scan (once per debounced query) now strip markers once per entry instea
 breadcrumbs, search result labels, etc., none of which cache the result.
 
 - **How it affects performance:** Tree node display names get re-transformed on every node
-  rebuild (compounding with #1). Search result titles re-transform on every keystroke
-  (compounding with #5). The cost grows linearly with the number of items the user sees.
+  rebuild (compounding with #1). Search result titles re-transform each time their
+  tab rebuilds. The cost grows linearly with the number of items the user sees.
 - **How to prevent:** Memoize the Pali branch of `formatContentLabel`, keyed by `(raw, options)`
   — the three Pali-letter switches change the output, so the key must include them
   (`PaliLetterOptions` has value equality). The existing `LRUCache` lives in `lib/data/cache/`,
@@ -177,9 +165,8 @@ per word, disposed + recreated whenever text changes.
 
 ### 10. `SingleChildScrollView` for the "Top Results" tab + no `RepaintBoundary` in lazy lists
 
-**Where:** `SearchResultsPanel._buildTopResultsTabContent`
-(`lib/presentation/widgets/search/search_results_panel.dart:172`) wraps a `Column` of every
-group inside a `SingleChildScrollView`. The reader's `AnchoredPageList` uses lazy
+**Where:** `_TopResultsTab` in `lib/presentation/widgets/search/search_results_panel.dart`
+wraps a `Column` of every group inside a `SingleChildScrollView`. The reader's `AnchoredPageList` uses lazy
 `ListView` builders (good) but doesn't wrap items in `RepaintBoundary`.
 
 - **How it affects performance:** Top Results panel builds + lays out every group up front
@@ -188,7 +175,7 @@ group inside a `SingleChildScrollView`. The reader's `AnchoredPageList` uses laz
   one — observable as paint-time spikes on sutta-heavy suttas.
 - **How to prevent:** (a) Use `ListView.builder` (or slivers) for Top Results content.
   (b) Wrap each list item in `RepaintBoundary` in `anchored_page_list.dart` and the
-  search list builders. (c) Also wrap individual `TextEntryWidget`s
+  search category tab's list (`_ResultTypeTab`). (c) Also wrap individual `TextEntryWidget`s
   when they sit inside large rebuilding trees.
 - **Gain:** Smoother scroll under highlight/animation; predictable frame times on long results.
 - **Effort:** Low
@@ -226,8 +213,8 @@ In rough order of perceived user impact:
 
 1. **#3** — removes the worst UI-thread stall left on native (#2 shipped; old #4 moved to
    `perf-search_label_and_tree_lookup_followups.md`, item 2).
-2. **#1 + #5** make the two most-touched UIs (tree navigator and search panel) feel
-   responsive instead of mushy.
+2. **#1** makes the tree navigator, the most-touched UI, feel responsive instead of mushy
+   (#5 did the same for the search panel).
 3. **#7** is a tiny, low-risk caching win that compounds across every screen.
 4. **#8 + #9** are foundations for a long session without memory growth or scroll jitter.
 5. **#10** restores the lazy-render and paint-locality contracts that Flutter expects.
