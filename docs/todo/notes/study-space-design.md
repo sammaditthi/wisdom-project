@@ -186,6 +186,13 @@ By the user, 2026-11-17:
   only when nothing unsent is left.
 - **The sheet is named "Sammaditthi - Notes".**
 
+By the user, 2026-12-02:
+
+- **The sheet sync is generic.** It knows data tabs, rows and the four
+  columns, never what a bookmark or a note is. Each feature brings its own
+  sheet and tabs. The daily planner (an idea on the roadmap) gets its own
+  sheet, synced by the same code.
+
 ADR-003 words it the other way round ("Drift is the source of truth, sync is
 optional"). Its mechanics still apply. Only its wording needs updating.
 
@@ -200,8 +207,11 @@ optional"). Its mechanics still apply. Only its wording needs updating.
   `bjt-…` and `dict-…`.
 - **Layers as elsewhere:** Freezed entities (`Bookmark`, `ReadMark`,
   `Highlight`, `Note`, and `TextPlace` for a place in the text) and a
-  repository interface in `domain/`. The Drift tables, the sheet data source
-  and the sync in `data/`.
+  repository interface in `domain/`. The Drift tables in `data/`.
+- **The sheet API and the sync pass sit apart from notes** in `data/`, since
+  they are generic (*Decided*). They take a feature's tabs and columns, and
+  reach its Drift tables through one small interface: the `db.` calls in
+  *One sync pass*.
 
 ## A place in the text
 
@@ -330,6 +340,9 @@ Compare [සාමඤ්ඤඵල සූත්‍රය](https://sammaditthi.net
   links.
 
 ## The light sync
+
+Nothing in this section depends on what a record holds, so the same code
+syncs the planner's sheet later (*Decided*).
 
 ### What each side keeps
 
@@ -583,6 +596,8 @@ sync. Saved places are checked against their words (*Finding a place again*).
 - **Sign-in asks only for `drive.file`.** The app can open only files it
   created, and sees nothing else in the person's Drive. Google rates this scope
   non-sensitive and recommends it.
+- **One sign-in covers every sheet the app makes:** the notes sheet now, the
+  planner's later.
 - **No server of ours sees the data.** Devices talk to Google directly.
 - **Not encrypted.** It is the person's own Drive, and an encrypted sheet would
   be unreadable, which defeats it.
