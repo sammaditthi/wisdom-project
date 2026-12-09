@@ -70,4 +70,9 @@ class StorageKeys {
   /// String ([DawnMethod.name]) — how aruṇa is reckoned. Absent →
   /// [DawnMethod.fallback].
   static const vinayaTimesDawnMethod = 'vinaya_times_dawn_method_v1';
+
+  /// JSON object — the user's corrections to the uposatha dates: a fortnight's
+  /// number → 1 (a day later) or -1 (a day earlier). Absent → none.
+  static const vinayaTimesUposathaCorrections =
+      'vinaya_times_uposatha_corrections_v1';
 }

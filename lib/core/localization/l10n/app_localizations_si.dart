@@ -871,6 +871,21 @@ class AppLocalizationsSi extends AppLocalizations {
   }
 
   @override
+  String vinayaTimesNextUposatha(String date) {
+    return 'ඊළඟ උපෝසථය: $date';
+  }
+
+  @override
+  String get vinayaTimesCorrectionHint =>
+      'ඔබේ ආරාමයේ උපෝසථය වෙනත් දිනක නම්, එය මෙතැනින් වෙනස් කරන්න. ඉන් පසු දින ද ඒ අනුව වෙනස් වේ.';
+
+  @override
+  String get vinayaTimesDayEarlier => 'දිනක් කලින්';
+
+  @override
+  String get vinayaTimesDayLater => 'දිනක් පසුව';
+
+  @override
   String get vinayaTimesCalendarNote =>
       'උපෝසථ දින සංඝ දින දර්ශනය අනුව වේ. ඒවා රජයේ පෝය දිනයෙන් වෙනස් විය හැක.';
 

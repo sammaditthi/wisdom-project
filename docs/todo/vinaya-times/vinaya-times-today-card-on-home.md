@@ -16,7 +16,7 @@ the city and the dawn method.
 **Not in this plan:** the BE year, month names, special days (vassa entry,
 Pavāraṇā), the Continue reading card, other Home elements, cities outside Sri
 Lanka, GPS, a custom dawn angle, Nautical twilight, safety margins,
-notifications.
+notifications, merging the daily planner into this app.
 
 ## Handover
 
@@ -32,10 +32,10 @@ notifications.
   was before this branch.
 - **The `CHANGELOG.md` note is out.** A new one is owed when the toggle goes on.
 - **Tests:** written and run, 2026-11-19. See *Tests*.
-- **Still owed:** one offline check of the photos on dev, *Validation*
-  against a recent Na-Uyana sheet.
-- **Next to build** (2026-11-30): decisions 24, 26 and 27; 28 once its
-  colour is chosen.
+- **Still owed:** one offline check of the photos on dev.
+- **The calendar runs to 2099 and can be corrected in Settings**
+  (2026-12-08). See *Built 2026-12-08*.
+- **Next to build:** decisions 24, 26 and 27; 28 once its colour is chosen.
 - **Do not** copy code or calendar files from Buddhist Sun (GPL-3.0), and do
   not take dawn logic from the canvas.
 
@@ -74,14 +74,17 @@ drawing.
   tables in *Reference values*.
 - The card's numbers for 14 Nov 2026 in Colombo, by script: sunset 17:49, day
   5 of 15, uposatha in 10 days, then 24 Nov, 9 Dec, 24 Dec. All as the canvas
-  draws them. Day 15 of 15 on an uposatha, day 1 the day after, and nothing
-  past 20 Jun 2035.
+  draws them. Day 15 of 15 on an uposatha, day 1 the day after.
 - **Seen running** by the user on desktop and on a phone, with the colours
   and the Sinhala checked. *(2026-11-30)*
 
 ### Sinhala
 
 Checked by the user, 2026-11-30. The strings are in `app_si.arb`.
+
+**Not checked:** the four of the correction (2026-12-08):
+`vinayaTimesNextUposatha`, `vinayaTimesCorrectionHint`,
+`vinayaTimesDayEarlier` and `vinayaTimesDayLater`.
 
 ## The toggle
 
@@ -172,14 +175,26 @@ A tab after General.
 - **Aruṇa (dawn):** the four methods, each with tomorrow's time for the chosen
   city.
 - **Summary box:** today's midday and "vikāla until" for the chosen city.
+- **Next uposatha:** its date, and buttons for when the user's monastery
+  keeps another day. See *The correction*.
+
+  ```
+  Next uposatha: Wed 9 Dec
+  If your monastery keeps another day, move it here. The later dates …
+  [ A day earlier ]  [ A day later ]  [ Reset ]
+  ```
+
+  A button that can do nothing is greyed out: the one already pressed, and
+  *Reset* with nothing to take out.
+
 - **Footnote:** uposatha dates follow the Sangha calendar.
 
 ## Decisions
 
 By the user on 2026-11-14 unless marked.
 
-1. **Sangha calendar, not the government Poya day.** The two differ in 6 of
-   the 12 months of 2026.
+1. **Sangha calendar, not the government Poya day.** The two differ on 7 of
+   the 13 full moons of 2026. Each time the Sangha's day is the later one.
 2. **We build the calendar ourselves from the counting rule.** No file from
    another project is shipped. See *The uposatha calendar*.
 3. **Sun maths comes from the `nrel_spa` package** (MIT), the one Buddhist Sun
@@ -214,8 +229,9 @@ By the user on 2026-11-14 unless marked.
 11. **No BE year, no month names, no special days.** The canvas draws all
     three; they need calendar rules this plan does not have. *(user,
     2026-11-15)*
-12. **Outside the calendar's range the moon panel is hidden.** No guessed
-    dates.
+12. **The dates run to the end of 2099.** The far ones are a best guess, and
+    the user can correct them (decision 30). After 2099 the moon panel is
+    hidden. *(user, 2026-12-08)*
 13. **No tree footer.** It made the reader busy. *(user, 2026-11-15)*
 14. **Home sits behind a toggle in code, on in the macOS app and the web dev
     deploy.** *(user, 2026-11-15; macOS: user, 2026-11-18; web dev: user,
@@ -259,11 +275,12 @@ By the user on 2026-11-14 unless marked.
     the deep orange: user, 2026-11-22; the error red: my call)*
 24. **On the uposatha day, the next-uposatha line names the day.** Its date
     would repeat the header's, so it gives way to cātuddasī or paṇṇarasī:
-    `Paṇṇarasī · Full moon uposatha`, `Cātuddasī · New moon uposatha`. Other
-    days keep the date. By the rule only a new moon can fall on a 14th day.
-    The Sinhala full-moon label, පුර පසළොස්වක, already says "fifteenth":
-    settle the Sinhala when it is built. *Not built.* *(user, 2026-11-30,
-    from the design board)*
+    `Paṇṇarasī · Full moon uposatha`, `Paṇṇarasī · New moon uposatha`,
+    `Cātuddasī · New moon uposatha`. Other days keep the date. The name comes
+    from `fortnightDays` (15 or 14), not from the moon: a new moon can fall
+    on either day, a full moon only on a 15th. The Sinhala full-moon label,
+    පුර පසළොස්වක, already says "fifteenth": settle the Sinhala when it is
+    built. *Not built.* *(user, 2026-11-30, from the design board)*
 25. **The vikāla line never says "tomorrow".** In the afternoon it shows the
     same aruṇa time as the arc's left label, and stays that way. "Tomorrow"
     on the card is for the aruṇa rule (decision 9) to define first. *(user,
@@ -282,59 +299,239 @@ By the user on 2026-11-14 unless marked.
     words already say it. The colour is not chosen. The muted text must
     keep 4.5:1, and on the light sky it is already at 4.58:1. *Not built.*
     *(user, 2026-11-30)*
+29. **One calendar in this app and the daily planner: this count.** The
+    planner will be merged into this app, so the two have the same built-in
+    dates. The count is the Vinaya commentary's rule, it fits real
+    monastery lists better than the real moon does, and it needs no moon
+    formula. Right about 95 % of the time is enough. *(user, 2026-12-08)*
+30. **The user corrects a wrong date in Settings.** It needs no new version
+    of the app, and nobody has to check a monastery's list every year. In
+    this app only: the planner will be merged into it in the coming months.
+    *(user, 2026-12-08; the buttons and how they work: my call)*
 
 ## The uposatha calendar
+
+### Shared with the daily planner
+
+The daily planner (`~/Desktop/Dev/daily-planner`) has the same built-in dates
+(decision 29). Three parts are shared, and each app's doc has them in full:
+*The rule*, *The inputs* and the uncorrected *Control dates*. A change to one
+of them goes into both apps and both docs.
+
+The rest of this doc, *The correction* too, is this app's alone. The planner's
+side is in its own docs: the
+[design, §1](../../../../daily-planner/docs/done/goals-week-someday-design.md#1-the-calendar-appmoonjs),
+and the [build plan, Task 15](../../../../daily-planner/docs/done/goals-week-someday-plan.md#task-15-the-count).
 
 ### The rule
 
 - A year is three seasons: Hemanta, Gimhāna, Vassāna. Each has eight
   fortnights, ending new moon, full moon, new moon, and so on.
-- Every fortnight is 15 days, except the 3rd and 7th of a season: 14 days.
+- Every fortnight is 15 days, except the 3rd and 7th of a season: 14 days. So
+  a full moon is always on a 15th. The Vinaya commentary calls this the
+  normal custom (`atta-vp-mv`, page 129).
 - **Extra-month year:** Gimhāna gets two more 15-day fortnights. Seven years
   in every 19.
-- **Extra-day year:** one 14-day fortnight becomes 15.
+- **Extra-day year:** Gimhāna's 7th fortnight has 15 days, not 14.
+- A year is named after the calendar year its Gimhāna falls in.
+- The city plays no part. It moves aruṇa and midday, never the date.
 
 ### The inputs
 
 | Input | Value | Standing |
 |---|---|---|
-| Start date | 2025-11-05, the Kattika full moon | from the Buddhist Sun table |
-| Extra-month years | 2026, 2029, 2031, 2034 | the 19-year cycle |
-| Extra day | 2032, Gimhāna's 7th fortnight | unconfirmed for Sri Lanka |
-| Extra day | 2035, same place | doubtful — the table contradicts itself |
+| Start date | 2025-11-05, the Kattika full moon | from the Buddhist Sun table; see *The start date* |
+| Extra-month years | 2026, 2029, 2031, 2034, 2037, 2040 …: `year % 19` is 1, 4, 7, 9, 12, 15 or 17 | the 19-year cycle |
+| Extra-day years | 2032, 2035 | from the Buddhist Sun table |
+| Extra-day years, later | 2041, 2046, 2051, 2057, 2062, 2066, 2071, 2076, 2082, 2087, 2092, 2098 | a best guess, from Splendid Moons |
+| Last date | 31 Dec 2099 | |
 
-Extra days are a list in the code, so a correction is a one-line change.
-The calendar runs from 2026 to 20 Jun 2035, the last date before the doubtful
-fortnight.
+**2030 or 2032?** Splendid Moons has the extra day in 2030, and so does the
+100-year Thai calendar in Buddhist Sun's repo. Buddhist Sun's date table has
+2032. The sky does not settle it: 2030 leaves fewer dates far from the moon
+(15, not 22), but puts five full-moon uposathas a day after the full moon.
+We keep 2032, to match the table. If a monastery adds its day in 2030, one
+press moves the dates, and 2032's day is then left out.
 
-### What was checked, 2026-11-14
+### The correction
 
-- **The dawn-boundary hunch.** "Uposatha is the day that holds the real moon
-  moment, with the day starting at aruṇa" matches 120 of the 248 table dates.
-  The best of the six day-starts tried, 18:00, matches 148. Moon moments from
-  the US Naval Observatory.
-- **The counting rule** reproduces all 248 dates of Buddhist Sun's Sri Lanka
-  table (2026–2035) and 39 of its 40 special days. The 40th is a typo in the
-  table: a 2032 row dated 2030.
-- **That table is date-for-date the same as its Thai table.** So it is not
-  independent evidence for Sri Lanka.
-- **Na-Uyana's 2017 sheet** follows the rule in 22 of 23 gaps. The exception
-  is the fortnight ending 25 Feb 2017: 15 days where the rule gives 14. An
-  extra day, in Hemanta and not in Jeṭṭha — so Na-Uyana can sit a day apart
-  from the Thai table for some months.
-- **[Ancient Buddhist Texts](https://ancient-buddhist-texts.net/Reference/Days-Months-Seasons.htm)**
-  agrees: 15-day fortnights with six of 14, seven extra months in 19 years, an
-  extra day in Jeṭṭha, and the day beginning at dawn.
+In this app only (decision 30).
 
-### Validation, after the build
+- The row shows the next uposatha, and stays on it until Settings closes. One
+  press moves it by a day, and the later dates with it. The opposite press
+  undoes it. One uposatha moves by one day at most.
+- *Reset* takes out every correction.
+- It is saved on the device as a small map, such as `{27: -1}`: the
+  fortnight's number, then `1` for a day later or `-1` for a day earlier.
+  Fortnight 1 ends on 2025-11-20, fortnight 27 on 2026-12-09.
+- Every fortnight stays 14 or 15 days, and a full moon stays on a 15th. So
+  the day goes into, or comes out of, the nearest new-moon fortnight that
+  allows it: this one, or one before it. Past dates in between move too.
+- A day added by hand stands in for the next built-in extra day, so it is
+  never added twice.
+- The buttons cannot move an extra month.
 
-Get one recent Na-Uyana uposatha sheet (2025 or later). Compare every date.
-A mismatch means the start date or an extra day is wrong; fix the input list.
-Until then the dates rest on the Thai-identical table.
+```
+ahead = 0    // days added by hand, less those taken out
+for each fortnight i, in order:
+  length[i] = 14 for the 3rd and 7th of a season, else 15
+  if i is Gimhāna's 7th in an extra-day year:
+    if ahead > 0: ahead -= 1       // already added by hand: stays 14
+    else: length[i] = 15
+  if i has a correction c:
+    j = the nearest new-moon fortnight, i or before it,
+        with 14 days (c = 1) or 15 days (c = -1); none: ignore c
+    length[j] += c
+    ahead += c
+date of i = the start date + length[1] + … + length[i]
+```
 
-Every year after: in December and January, `scripts/deploy.sh --prod` prints
-a reminder to check the coming year's dates the same way. It only reminds.
-The card shows one uposatha, so ask for the year's dates to be printed.
+### Control dates
+
+By fortnight number.
+
+| Corrections | Dates |
+|---|---|
+| none | 1: 2025-11-20 · 27: 2026-12-09 · 28: 2026-12-24 · 33: 2027-03-07 · 164: 2032-06-22 · 165: 2032-07-07 · 1834, the last: 2099-12-27 |
+| `{27: -1}` | 26: 2026-11-24 · 27: 2026-12-08 · 28: 2026-12-23 · 165: 2032-07-06 · 1834: 2099-12-26 |
+| `{27: 1}` | 25: 2026-11-10 · 27: 2026-12-10 · 28: 2026-12-25 · 164: 2032-06-23 · 165: 2032-07-07, and the built-in dates from there |
+| `{27: -1, 33: 1}` | 32: 2027-02-20 · 33: 2027-03-07, and the built-in dates from there |
+
+With no correction, Gimhāna ends on these full moons, and Vassāna starts the
+day after: 2026-07-29, 2027-07-18, 2028-07-06, 2029-07-25, 2030-07-14,
+2031-08-02, 2032-07-22, 2035-07-20, 2040-07-23, 2050-08-02, 2060-07-12,
+2070-07-22, 2080-07-31, 2090-07-11, 2099-08-01.
+
+### What was checked
+
+**Real monastery lists** (2026-12-08): the 155 uposathas on the Galduwa and
+Na-Uyana lists for
+[2011](https://dharma-records.buddhasasana.net/notices/uposatha-calendar-2011),
+[2013](https://dharma-records.buddhasasana.net/texts/uposatha-calendar-2013-2557),
+[2014](https://dharma-records.buddhasasana.net/notices/uposatha-calendar-2014),
+[2015](https://dharma-records.buddhasasana.net/texts/uposatha-calendar-2015),
+[2017](https://dharma-records.buddhasasana.net/texts/uposatha-calendars-2017) and
+[2018](https://dharma-records.buddhasasana.net/notices/uposatha-calendars-2018).
+
+- One unbroken count by this rule gives all 155. It needs the extra months of
+  2012, 2015 and 2018, as in our cycle, and two extra days, in May 2013 and
+  February 2017.
+- Our dates are the Thai calendar's until June 2030, and it adds its extra
+  days at other times. Its dates match 112 of the 155 and are a day late on
+  the other 43. So ours can be a day off for months or years: that is what
+  the correction is for. Four presses in those eight years would have given
+  every date.
+- Following the real moon instead, with every fortnight kept at 14 or 15 days,
+  gives 51 of the 155.
+- The [2012 sheet](https://dharma-records.buddhasasana.net/notices/uposatha-calendar-2012)
+  says Sri Lanka entered the rains on 2 Aug, so the extra month came before
+  the rains, as in the count. 2031 is at the same place in the 19-year cycle.
+
+**Buddhist Sun's Sri Lanka table:**
+
+- The rule gives all 248 of its dates (2026–2035) and 39 of its 40 special
+  days. The 40th is a typo in the table: a 2032 row dated 2030.
+- The extra day of 2035 is in its dates. Only a label is wrong: 2035-07-05
+  says 14 days, and the gap is 15.
+- It is date-for-date the same as its Thai table. So it is not independent
+  evidence for Sri Lanka.
+
+**[Splendid Moons](https://splendidmoons.github.io/)**, a computed Thai
+calendar: the same as ours on every date to 2099, except the 50 from
+2030-06-29 to 2032-06-22, where ours is a day earlier.
+
+**The sky**, as Sri Lanka dates:
+
+- To June 2035, against the US Naval Observatory: 216 of our 238 uposathas
+  are on the moon's date or the day before, two are the day after, and 20 are
+  two days before.
+- To 2099, by Meeus's moon formulas: within a day on 95 % of the dates, and
+  never more than two days off.
+- "Uposatha is the day, aruṇa to aruṇa, that holds the real moon" matches 120
+  of the 248 table dates. The best of the six day-starts tried, 18:00,
+  matches 148.
+- The government Poya is on the full moon's date (49) or the day before (112)
+  for all 161 official full moons of 2015–2027.
+
+**[Ancient Buddhist Texts](https://ancient-buddhist-texts.net/Reference/Days-Months-Seasons.htm)**
+agrees with the rule: 15-day fortnights with six of 14, seven extra months in
+19 years, an extra day in Jeṭṭha, and the day beginning at dawn.
+
+**The correction** (2026-12-08), in a throwaway script: 7,926 random presses.
+Each moved its uposatha by one day, the opposite press always undid it, and
+every fortnight stayed 14 or 15 days.
+
+### Built 2026-12-08
+
+On the branch `feat/uposatha-calendar-2099`, not committed.
+
+**The dates run to 2099.**
+
+- `uposatha_calendar.dart` takes *The inputs*: the extra months by the
+  19-year cycle, the whole list of extra days, and the last date.
+- The yearly reminder in `scripts/deploy.sh` is gone: the correction replaces
+  the check it asked for. *(my call)*
+
+**The correction.**
+
+- `uposatha_calendar.dart`: `UposathaCalendar(corrections)` replaces the
+  static calendar. An empty map gives the built-in dates. A fortnight's number
+  is its place in `days`, from 1.
+- `vinaya_times_provider.dart`: `uposathaCorrectionsProvider` keeps the map
+  under `StorageKeys.vinayaTimesUposathaCorrections`, and drops a saved entry
+  that is not a number with 1 or -1. `uposathaCalendarProvider` builds the
+  calendar from it. `vinayaTimesProvider` watches that, so the card changes at
+  once.
+- `vinaya_times_settings_page.dart`: the row, between the summary box and the
+  footnote. Its buttons sit under the label, not at the row's end, because
+  three do not fit beside it on a phone. The uposatha it shows is kept in the
+  dialog's `PageStorage`, so a scroll or another tab does not move it on.
+- Four new strings in both ARB files. No `CHANGELOG.md` note: Home is still
+  behind the toggle.
+
+**Checked:**
+
+- The analyzer is clean, and the tests pass (see *Tests*). Each of 14 mistakes
+  put into a scratch copy of the code made a test fail.
+- The built-in dates are the planner's on every date to 2099, by a throwaway
+  script.
+- The row was looked at in pictures drawn by the test renderer: English and
+  Sinhala, light and dark, desktop and phone. Not in the running app yet.
+
+### Known limits
+
+- **The card's moon follows the count, not the sky.** `_moonAge` in
+  `today_card.dart` works from the fortnight's day, so in 2031–32 the card
+  can show a full moon two days early.
+- **A correction does not reach the planner.** Until the planner is merged, it
+  keeps showing the built-in dates.
+- **A saved correction counts from the built-in dates.** If a new version
+  changes the start date or an extra day, a user who had already corrected for
+  it can be a day off the other way, until they press *Reset*.
+- **Two words differ between the apps.** This app says Gimhāna and uposatha
+  (decision 10), the planner Gimha and Poya. One wording for both, if the user
+  wants.
+
+### The start date
+
+**2025-11-05 stays, in both apps.** *(user, 2026-12-09)* The newest monastery
+list found online is from 2018, so this rests on a later one:
+
+- Buddhist Sun's git history has an older "Sinhala" list, for August 2024 to
+  December 2025 (`assets/uposatha.json`, August 2024). It adds a day in
+  February 2025. The Thai list there adds one in June 2025 and the Myanmar
+  list none, so it is not a copy of either.
+- The count that gives the real lists of 2011–2017, carried on with that day
+  and one more between 2018 and 2024, gives all 35 of its dates and reaches
+  2025-11-05. One stray entry, 2024-03-15, is left out.
+- The list does not name its source, so this is strong evidence, not proof. If
+  it is wrong, one press of *A day earlier* puts this app right. The planner
+  needs its start date changed.
+
+**8 and 23 December 2026 are no reason to move it.** Mahamevnawa's calendar has
+them where we have the 9th and the 24th. They are almanac (litha) days, set by
+when the moon's phase begins and ends: it ends the phase at 06:21 on
+9 December, the minute of the real new moon. Ours are counted.
 
 ## Licences
 
@@ -348,6 +545,8 @@ The card shows one uposatha, so ask for the year's dates to be printed.
   formulas, so `main.dart` registers its notice under Open-source licences.
 - **`nrel_spa`** is MIT. Flutter lists it under Open-source licences without
   any work from us.
+- **Splendid Moons** is MIT. We take only the years it adds a day, no code and
+  no file.
 - **The moon images** are from NASA's Scientific Visualization Studio, "Moon
   Phase and Libration, 2026" (svs.gsfc.nasa.gov/5587). NASA asks for that
   credit line. Anumodanā carries it as text with a link. No NASA logo, which
@@ -374,8 +573,8 @@ Pure Dart for the maths, so it works on every platform. Nothing in
 - `entities/vinaya_times/dawn_method.dart`: the four-value enum.
 - `entities/vinaya_times/uposatha_day.dart`: date, full or new moon, and the
   fortnight's length (14 or 15).
-- `entities/vinaya_times/uposatha_calendar.dart`: the rule and its inputs;
-  `upcoming` returns the next few days.
+- `entities/vinaya_times/uposatha_calendar.dart`: the rule, its inputs and
+  the user's corrections; `upcoming` returns the next few days.
 - `repositories/sun_times_repository.dart`: midday, dawn and sunset for a
   date and city. Plain return values, no `Either`: it is maths on a fixed city
   list and cannot fail. *(my call)*
@@ -393,7 +592,8 @@ Pure Dart for the maths, so it works on every platform. Nothing in
   - a clock that ticks on the minute;
   - the saved city and dawn method, through `KeyValueStore` and two
     `StorageKeys`, sharing one `SavedChoiceNotifier`;
-  - the card's state, derived from those three.
+  - the saved corrections, and the uposatha calendar built from them;
+  - the card's state, derived from all of those.
 - `providers/vinaya_times_state.dart`: the card's state, in its own file
   like `search_state.dart`.
 - `widgets/home/today_card.dart`: the card. The arc is a `CustomPainter`;
@@ -443,7 +643,7 @@ already at 3.12. The SDK floor in `pubspec.yaml` is **not** raised.
 Measured 2026-11-14 with an independent calculation (NOAA formulas). Colombo
 also agrees with a public sunrise API to within 10 seconds. Midday is for
 14 Nov 2026 and the dawn columns for 15 Nov 2026, in Sri Lanka time.
-`nrel_spa` came within 3 seconds of every value here (step 1).
+`nrel_spa` came within 3 seconds of every value here.
 
 | City | Lat | Lng | Midday | Sunrise | Pa-Auk | Na-Uyana | Civil |
 |---|---|---|---|---|---|---|---|
@@ -484,15 +684,21 @@ day is the uposatha. Plus the card's midday countdown, the one set of words
 the card works out itself. No integration test.
 
 - `test/domain/entities/vinaya_times/uposatha_calendar_test.dart`: the 2026
-  dates above, and every fortnight to 20 Jun 2035, one line per year. A
-  changed input means changing its year's line too.
+  dates above; every fortnight to 2035, one line per year (a changed input
+  means changing its year's line too); the *Control dates*, with and without
+  corrections; and that any correction moves its uposatha by one day, with
+  every fortnight still 14 or 15 days and the full moons on a 15th.
 - `test/data/repositories/sun_times_repository_impl_test.dart`: every city
   against *Reference values*, aruṇa by all four methods. Every time must be a
   whole minute, and the seconds check that aruṇa rounds up and midday down.
 - `test/presentation/providers/vinaya_times_provider_test.dart`: kāla from
   aruṇa to midday; the uposatha running aruṇa to aruṇa, as day 15 of 15 or 14
-  of 14; Anuradhapura and Na-Uyana until chosen; each choice changing the
-  open card at once, and kept after a restart.
+  of 14; Anuradhapura and Na-Uyana until chosen; each choice, and each
+  correction, changing the open card at once, and kept after a restart; a
+  correction undone, reset, and stopped at one day; a broken saved entry.
+- `test/presentation/widgets/settings/vinaya_times_settings_page_test.dart`,
+  run as macOS: the correction's buttons; the row staying on its uposatha
+  until Settings closes; no row past 2099; no overflow on a phone.
 - `test/presentation/widgets/home/today_card_test.dart`: the midday countdown
   rounds up (40 s reads "1 min") and says "1 h", not "1 h 0 min".
 - `anumodana_page_test.dart`, run as macOS, where Home is on: eight links,
@@ -503,12 +709,13 @@ other words (they read the tested state as is), and the calendar's end on
 the card.
 
 `kEnableHome` is off under `flutter test`, where the platform is Android, so
-only the Anumodanā checks above, run as macOS, see Home. When Home ships,
+only the Anumodanā and Settings → Time checks above, run as macOS, see Home.
+When Home ships,
 `app_shell_test.dart` (Home reads `keyValueStoreProvider`, the rail gains a
 destination) and `settings_dialog_test.dart` ("three tabs" becomes four) need
 work, and in `anumodana_page_test.dart` the NASA test and "DPD alone carries
 its citation and its link" drop their macOS-only `variant:` and the "macOS
-app" wording.
+app" wording. So does `vinaya_times_settings_page_test.dart` its `variant:`.
 
 ## Done when
 
@@ -520,5 +727,10 @@ app" wording.
 - [x] The user has checked the colours and the Sinhala.
 - [ ] The moon photos show with no connection, checked once on dev.
 - [x] The open question is answered and moved into *Decisions*.
-- [ ] *Validation* is done, or its absence is accepted in writing here.
+- [x] No yearly check against a monastery's list: the correction replaces it
+      (user, 2026-12-08).
+- [x] The dates run to 2099 and give the *Control dates*.
+- [x] A wrong date can be corrected in Settings, with tests.
+- [ ] The correction is seen in the running app, and the user has checked its
+      Sinhala.
 - [ ] The toggle is on, with a `CHANGELOG.md` note.

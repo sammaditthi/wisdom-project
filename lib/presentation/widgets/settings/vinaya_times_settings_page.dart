@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/localization/l10n/app_localizations.dart';
 import '../../../core/theme/app_typography.dart';
@@ -10,7 +11,8 @@ import '../common/vinaya_times_labels.dart';
 import 'settings_row.dart';
 
 /// Settings → Time: the city and the dawn method behind the Today
-/// card, each option shown with the time it gives.
+/// card, each option shown with the time it gives, and the correction of the
+/// next uposatha's date.
 class VinayaTimesSettingsPage extends ConsumerWidget {
   const VinayaTimesSettingsPage({super.key});
 
@@ -86,6 +88,7 @@ class VinayaTimesSettingsPage extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
+        const _UposathaCorrection(),
         SettingsProse(l10n.vinayaTimesCalendarNote),
       ],
     );
@@ -167,6 +170,102 @@ class _Summary extends StatelessWidget {
             children: [
               Text(midday, style: value),
               Text(vikala, style: value),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The next uposatha's date, and buttons for when the user's monastery keeps
+/// another day.
+class _UposathaCorrection extends ConsumerStatefulWidget {
+  const _UposathaCorrection();
+
+  @override
+  ConsumerState<_UposathaCorrection> createState() =>
+      _UposathaCorrectionState();
+}
+
+class _UposathaCorrectionState extends ConsumerState<_UposathaCorrection> {
+  /// The fortnight whose uposatha this shows; null past the calendar's end.
+  late final int? _number;
+
+  @override
+  void initState() {
+    super.initState();
+    // Kept in the dialog's own page storage, so the row stays on one uposatha
+    // until Settings closes: through a scroll, a change of tab, or a move that
+    // puts the date in the past, where the opposite button must still undo it.
+    const id = 'uposatha-correction';
+    final storage = PageStorage.of(context);
+    _number =
+        storage.readState(context, identifier: id) as int? ?? _nextNumber();
+    storage.writeState(context, _number, identifier: id);
+  }
+
+  /// The number of the uposatha on the Today card.
+  int? _nextNumber() {
+    final next = ref.read(vinayaTimesProvider).nextUposatha;
+    if (next == null) return null;
+    return ref.read(uposathaCalendarProvider).days.indexOf(next) + 1;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final days = ref.watch(uposathaCalendarProvider).days;
+    final corrections = ref.watch(uposathaCorrectionsProvider);
+    final number = _number;
+    if (number == null) return const SizedBox.shrink();
+
+    final l10n = AppLocalizations.of(context);
+    final notifier = ref.read(uposathaCorrectionsProvider.notifier);
+    final date = DateFormat(
+      l10n.vinayaTimesDatePattern,
+      l10n.localeName,
+    ).format(days[number - 1].date);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Live, so a screen reader says the new date after a press. The flag
+          // only works on the node that holds the text, so this is that node
+          // and the row makes none of its own.
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: SettingsRow(
+              label: l10n.vinayaTimesNextUposatha(date),
+              hint: l10n.vinayaTimesCorrectionHint,
+              showDivider: false,
+              mergeSemantics: false,
+            ),
+          ),
+          // Under the label, not at the row's end: three buttons don't fit
+          // beside it on a phone.
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: corrections[number] == -1
+                    ? null
+                    : () => notifier.move(number, -1),
+                child: Text(l10n.vinayaTimesDayEarlier),
+              ),
+              OutlinedButton(
+                onPressed: corrections[number] == 1
+                    ? null
+                    : () => notifier.move(number, 1),
+                child: Text(l10n.vinayaTimesDayLater),
+              ),
+              TextButton(
+                onPressed: corrections.isEmpty ? null : notifier.reset,
+                child: Text(l10n.reset),
+              ),
             ],
           ),
         ],

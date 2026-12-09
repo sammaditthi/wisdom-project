@@ -1298,6 +1298,27 @@
       }
     }
   },
+  "vinayaTimesNextUposatha": "Next uposatha: {date}",
+  "@vinayaTimesNextUposatha": {
+    "description": "Settings > Time: the next uposatha's date, above the buttons that move it. The date follows vinayaTimesDatePattern: Wed 9 Dec",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "vinayaTimesCorrectionHint": "If your monastery keeps another day, move it here. The later dates move with it.",
+  "@vinayaTimesCorrectionHint": {
+    "description": "Settings > Time: under the next uposatha's date, what the buttons are for"
+  },
+  "vinayaTimesDayEarlier": "A day earlier",
+  "@vinayaTimesDayEarlier": {
+    "description": "Settings > Time: button that moves the next uposatha to the day before"
+  },
+  "vinayaTimesDayLater": "A day later",
+  "@vinayaTimesDayLater": {
+    "description": "Settings > Time: button that moves the next uposatha to the day after"
+  },
   "vinayaTimesCalendarNote": "Uposatha dates follow the Sangha calendar, which can differ from the public Poya day.",
   "@vinayaTimesCalendarNote": {
     "description": "Settings > Time: footnote under the summary box"
