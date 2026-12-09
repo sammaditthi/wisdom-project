@@ -463,7 +463,7 @@ every fortnight stayed 14 or 15 days.
 
 ### Built 2026-12-08
 
-On the branch `feat/uposatha-calendar-2099`, not committed.
+On the branch `feat/uposatha-calendar-2099`.
 
 **The dates run to 2099.**
 
