@@ -686,8 +686,9 @@ the card works out itself. No integration test.
 - `test/domain/entities/vinaya_times/uposatha_calendar_test.dart`: the 2026
   dates above; every fortnight to 2035, one line per year (a changed input
   means changing its year's line too); the *Control dates*, with and without
-  corrections; and that any correction moves its uposatha by one day, with
-  every fortnight still 14 or 15 days and the full moons on a 15th.
+  corrections; corrections on two neighbouring uposathas, 27 and 28, adding
+  up; and that any correction moves its uposatha by one day, with every
+  fortnight still 14 or 15 days and the full moons on a 15th.
 - `test/data/repositories/sun_times_repository_impl_test.dart`: every city
   against *Reference values*, aruṇa by all four methods. Every time must be a
   whole minute, and the seconds check that aruṇa rounds up and midday down.
@@ -697,8 +698,9 @@ the card works out itself. No integration test.
   correction, changing the open card at once, and kept after a restart; a
   correction undone, reset, and stopped at one day; a broken saved entry.
 - `test/presentation/widgets/settings/vinaya_times_settings_page_test.dart`,
-  run as macOS: the correction's buttons; the row staying on its uposatha
-  until Settings closes; no row past 2099; no overflow on a phone.
+  run as macOS: the correction's buttons; a screen reader told the new date
+  after a press; the row staying on its uposatha until Settings closes; no row
+  past 2099; no overflow on a phone.
 - `test/presentation/widgets/home/today_card_test.dart`: the midday countdown
   rounds up (40 s reads "1 min") and says "1 h", not "1 h 0 min".
 - `anumodana_page_test.dart`, run as macOS, where Home is on: eight links,

@@ -124,6 +124,19 @@ void main() {
     expect(isEnabled(tester, reset), isFalse);
   }, variant: macOS);
 
+  testWidgets('a screen reader is told the new date', (tester) async {
+    final handle = tester.ensureSemantics();
+    await openSettings(tester, day: DateTime.utc(2026, 12, 1));
+    await press(tester, earlier);
+
+    // The live flag and the date must be on the same node.
+    const date = 'Next uposatha: Tue 8 Dec';
+    final node = tester.getSemantics(find.text(date));
+    expect(node.label, startsWith(date));
+    expect(node.flagsCollection.isLiveRegion, isTrue);
+    handle.dispose();
+  }, variant: macOS);
+
   testWidgets('the row stays on its uposatha when a press puts it in the past, '
       'through a change of tab, until Settings closes', (tester) async {
     // On the uposatha itself, a day earlier is yesterday.

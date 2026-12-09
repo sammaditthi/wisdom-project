@@ -170,6 +170,36 @@ void main() {
         },
       );
     });
+
+    test('corrections on two neighbouring uposathas add up', () {
+      // A day later on 28 moves 27 too, which Settings can then offer next.
+      expectDates(
+        const {28: 1},
+        {
+          26: DateTime.utc(2026, 11, 25),
+          27: DateTime.utc(2026, 12, 10),
+          28: DateTime.utc(2026, 12, 25),
+        },
+      );
+      // A day earlier on 27 takes that day out again: the built-in dates.
+      expectDates(
+        const {27: -1, 28: 1},
+        {
+          26: DateTime.utc(2026, 11, 24),
+          27: DateTime.utc(2026, 12, 9),
+          28: DateTime.utc(2026, 12, 24),
+        },
+      );
+      // A day later on 27 as well: all three are two days late.
+      expectDates(
+        const {27: 1, 28: 1},
+        {
+          26: DateTime.utc(2026, 11, 26),
+          27: DateTime.utc(2026, 12, 11),
+          28: DateTime.utc(2026, 12, 26),
+        },
+      );
+    });
   });
 
   test('any correction moves its own uposatha by a day, and every fortnight '
