@@ -189,20 +189,25 @@ class _UposathaCorrection extends ConsumerStatefulWidget {
 }
 
 class _UposathaCorrectionState extends ConsumerState<_UposathaCorrection> {
+  static const _id = 'uposatha-correction';
+
   /// The fortnight whose uposatha this shows; null past the calendar's end.
-  late final int? _number;
+  int? _number;
 
   @override
   void initState() {
     super.initState();
     // Kept in the dialog's own page storage, so the row stays on one uposatha
-    // until Settings closes: through a scroll, a change of tab, or a move that
-    // puts the date in the past, where the opposite button must still undo it.
-    const id = 'uposatha-correction';
-    final storage = PageStorage.of(context);
-    _number =
-        storage.readState(context, identifier: id) as int? ?? _nextNumber();
-    storage.writeState(context, _number, identifier: id);
+    // until Settings closes or Reset is pressed: through a scroll, a change of
+    // tab, or a move that puts the date in the past, where the opposite button
+    // must still undo it.
+    final saved = PageStorage.of(context).readState(context, identifier: _id);
+    _show(saved as int? ?? _nextNumber());
+  }
+
+  void _show(int? number) {
+    _number = number;
+    PageStorage.of(context).writeState(context, number, identifier: _id);
   }
 
   /// The number of the uposatha on the Today card.
@@ -210,6 +215,14 @@ class _UposathaCorrectionState extends ConsumerState<_UposathaCorrection> {
     final next = ref.read(vinayaTimesProvider).nextUposatha;
     if (next == null) return null;
     return ref.read(uposathaCalendarProvider).days.indexOf(next) + 1;
+  }
+
+  /// After a reset there is nothing to undo, so the row moves on to the
+  /// uposatha now on the Today card. The corrections change at once; only the
+  /// save waits.
+  void _reset() {
+    ref.read(uposathaCorrectionsProvider.notifier).reset();
+    setState(() => _show(_nextNumber()));
   }
 
   @override
@@ -263,7 +276,7 @@ class _UposathaCorrectionState extends ConsumerState<_UposathaCorrection> {
                 child: Text(l10n.vinayaTimesDayLater),
               ),
               TextButton(
-                onPressed: corrections.isEmpty ? null : notifier.reset,
+                onPressed: corrections.isEmpty ? null : _reset,
                 child: Text(l10n.reset),
               ),
             ],

@@ -1,6 +1,7 @@
 /// Settings → Time: the row that corrects the next uposatha's date
 /// (`docs/todo/vinaya-times/`, *The correction*). What a correction does to
-/// the dates is tested with the calendar and its provider.
+/// the dates is tested with the calendar and its provider; here only that
+/// Reset gives every one back.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,12 +9,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:the_wisdom_project/core/localization/app_localizations_delegates.dart';
 import 'package:the_wisdom_project/core/localization/l10n/app_localizations.dart';
+import 'package:the_wisdom_project/core/storage/storage_keys.dart';
 import 'package:the_wisdom_project/core/theme/app_theme.dart';
+import 'package:the_wisdom_project/domain/entities/vinaya_times/uposatha_calendar.dart';
+import 'package:the_wisdom_project/domain/entities/vinaya_times/uposatha_day.dart';
 import 'package:the_wisdom_project/presentation/providers/vinaya_times_provider.dart';
 import 'package:the_wisdom_project/presentation/widgets/settings/settings_dialog.dart';
 import 'package:the_wisdom_project/presentation/widgets/settings/settings_tab.dart';
 import 'package:the_wisdom_project/presentation/widgets/settings/vinaya_times_settings_page.dart';
 
+import '../../../helpers/fake_key_value_store.dart';
 import '../../../helpers/pump_app.dart';
 import '../../../helpers/stopped_clock.dart';
 import '../../../helpers/test_view.dart';
@@ -40,15 +45,18 @@ void main() {
 
   /// Opens Settings on the Time tab, in a real dialog: the row remembers its
   /// uposatha for as long as the dialog's route lives. The clock stands at
-  /// 11:30 on [day] in Sri Lanka, well after aruṇa.
-  Future<void> openSettings(
+  /// 11:30 on [day] in Sri Lanka, well after aruṇa. Pass [store] to keep the
+  /// saved corrections across a restart.
+  Future<ProviderContainer> openSettings(
     WidgetTester tester, {
     required DateTime day,
     Locale locale = const Locale('en'),
     Size window = const Size(1024, 800),
+    InMemoryKeyValueStore? store,
   }) async {
     tester.useWindow(window);
     final container = createTestContainer(
+      keyValueStore: store,
       overrides: [
         minuteClockProvider.overrideWith(
           (ref) => StoppedClock(day.add(const Duration(hours: 6))),
@@ -81,11 +89,19 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     await scrollToRow(tester);
+    return container;
   }
 
   Future<void> press(WidgetTester tester, String label) async {
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
+  }
+
+  Future<void> reopenSettings(WidgetTester tester) async {
+    Navigator.of(tester.element(find.byType(SettingsDialog))).pop();
+    await tester.pumpAndSettle();
+    await press(tester, 'open');
+    await scrollToRow(tester);
   }
 
   bool isEnabled(WidgetTester tester, String label) => tester
@@ -150,11 +166,68 @@ void main() {
     await scrollToRow(tester);
     expect(find.text('Next uposatha: Tue 8 Dec'), findsOneWidget);
 
-    Navigator.of(tester.element(find.byType(SettingsDialog))).pop();
-    await tester.pumpAndSettle();
-    await press(tester, 'open');
-    await scrollToRow(tester);
+    await reopenSettings(tester);
     expect(find.text('Next uposatha: Wed 23 Dec'), findsOneWidget);
+  }, variant: macOS);
+
+  testWidgets('after Reset the row moves on to the next uposatha, and stays '
+      'there through a change of tab', (tester) async {
+    // On 10 Dec, a day later on the full moon of 24 Dec moves the new moon of
+    // 9 Dec to today, so Settings opened again shows today's uposatha.
+    await openSettings(tester, day: DateTime.utc(2026, 12, 10));
+    await press(tester, later);
+    await reopenSettings(tester);
+    expect(find.text('Next uposatha: Thu 10 Dec'), findsOneWidget);
+
+    // Reset puts it back on 9 Dec, yesterday, and leaves nothing to undo.
+    await press(tester, reset);
+    expect(find.text('Next uposatha: Thu 24 Dec'), findsOneWidget);
+    expect(isEnabled(tester, earlier), isTrue);
+    expect(isEnabled(tester, later), isTrue);
+    expect(isEnabled(tester, reset), isFalse);
+
+    await press(tester, 'Anumodanā');
+    await press(tester, 'Time');
+    await scrollToRow(tester);
+    expect(find.text('Next uposatha: Thu 24 Dec'), findsOneWidget);
+  }, variant: macOS);
+
+  testWidgets('Reset gives back every built-in date, on the card too, with '
+      'nothing saved to bring a correction back after a restart', (
+    tester,
+  ) async {
+    final builtIn = UposathaCalendar().days;
+    final store = InMemoryKeyValueStore();
+    final day = DateTime.utc(2026, 12, 10);
+    final container = await openSettings(tester, day: day, store: store);
+    List<UposathaDay> dates() => container.read(uposathaCalendarProvider).days;
+    // Held open, as the Today card holds it.
+    final card = container.listen(vinayaTimesProvider, (_, __) {});
+    final cardBefore = card.read();
+
+    for (final move in [earlier, later]) {
+      await press(tester, move);
+      // The press must move something, or the checks after Reset prove
+      // nothing.
+      expect(dates(), isNot(builtIn), reason: move);
+      expect(card.read(), isNot(cardBefore), reason: move);
+
+      await press(tester, reset);
+      expect(dates(), builtIn, reason: move);
+      expect(card.read(), cardBefore, reason: move);
+      expect(
+        store.getString(StorageKeys.vinayaTimesUposathaCorrections),
+        isNull,
+        reason: move,
+      );
+    }
+
+    // A restart: the old app and its dialog go first.
+    await tester.pumpWidget(const SizedBox());
+    final restarted = await openSettings(tester, day: day, store: store);
+    expect(restarted.read(uposathaCalendarProvider).days, builtIn);
+    expect(find.text('Next uposatha: Thu 24 Dec'), findsOneWidget);
+    expect(isEnabled(tester, reset), isFalse);
   }, variant: macOS);
 
   testWidgets('past the end of the calendar there is nothing to correct', (

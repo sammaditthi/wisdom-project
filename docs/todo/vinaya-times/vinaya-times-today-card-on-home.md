@@ -360,7 +360,8 @@ In this app only (decision 30).
 - The row shows the next uposatha, and stays on it until Settings closes. One
   press moves it by a day, and the later dates with it. The opposite press
   undoes it. One uposatha moves by one day at most.
-- *Reset* takes out every correction.
+- *Reset* takes out every correction. With nothing left to undo, the row
+  moves on to the next uposatha.
 - It is saved on the device as a small map, such as `{27: -1}`: the
   fortnight's number, then `1` for a day later or `-1` for a day earlier.
   Fortnight 1 ends on 2025-11-20, fortnight 27 on 2026-12-09.
@@ -699,8 +700,9 @@ the card works out itself. No integration test.
   correction undone, reset, and stopped at one day; a broken saved entry.
 - `test/presentation/widgets/settings/vinaya_times_settings_page_test.dart`,
   run as macOS: the correction's buttons; a screen reader told the new date
-  after a press; the row staying on its uposatha until Settings closes; no row
-  past 2099; no overflow on a phone.
+  after a press; the row staying on its uposatha until Settings closes, and
+  moving on after *Reset*; *Reset* giving back every built-in date, on the
+  card too and after a restart; no row past 2099; no overflow on a phone.
 - `test/presentation/widgets/home/today_card_test.dart`: the midday countdown
   rounds up (40 s reads "1 min") and says "1 h", not "1 h 0 min".
 - `anumodana_page_test.dart`, run as macOS, where Home is on: eight links,
