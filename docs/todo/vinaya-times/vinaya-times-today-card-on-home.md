@@ -35,6 +35,8 @@ notifications, merging the daily planner into this app.
 - **Still owed:** one offline check of the photos on dev.
 - **The calendar runs to 2099 and can be corrected in Settings**
   (2026-12-08). See *Built 2026-12-08*.
+- **2026's Adhi Vesak needed no change** (checked 2026-12-12). Three
+  follow-ups wait for another session: see *Extra (Adhi) months*.
 - **Next to build:** decisions 24, 26 and 27; 28 once its colour is chosen.
 - **Do not** copy code or calendar files from Buddhist Sun (GPL-3.0), and do
   not take dawn logic from the canvas.
@@ -533,6 +535,53 @@ list found online is from 2018, so this rests on a later one:
 them where we have the 9th and the 24th. They are almanac (litha) days, set by
 when the moon's phase begins and ends: it ends the phase at 06:21 on
 9 December, the minute of the real new moon. Ours are counted.
+
+### Extra (Adhi) months
+
+Checked 2026-12-12. The 2026 gazette had Vesak on 1 May and Adhi Poson on
+30 May. At the Mahanayakes' request (decided 24 Jan 2026), Vesak moved to
+30 May and 1 May became Adhi Vesak. Nothing in the app needed changing.
+
+- **The extra month's name moves no uposatha.** The rule sets the 14-day
+  fortnights by their place in the season, never by month names, and the card
+  shows no month names (decision 11).
+- **[2018](https://dharma-records.buddhasasana.net/notices/uposatha-calendars-2018)
+  shows it.** Na-Uyana / Galduwa put the extra month between Vesak (29 Apr)
+  and Poson (27 Jun), Thailand's Mahā Nikāya before Vesak (29 May), and both
+  kept the same uposathas. The 14-day ones were 14 Feb, 14 Apr, 12 Jun, 9 Sep
+  and 7 Nov, with the rains from 28 Jul: the rule gives all 25 dates. Had the
+  14-day fortnights followed the month names, 12 and 27 Jun would be a day
+  later.
+- **The year is what counts.** An extra month at Gimhāna's end changes no
+  date until the next season (from 13 Aug in 2026). 2026 has one in our cycle
+  and in the gazette.
+- **Another year or season can still be followed**, as when the gazette had
+  Adhi Vap in 2020 and our cycle 2021: about one press a month (12 for a year
+  early), each on the next uposatha only.
+- The card's Vesak uposatha is 31 May, a day after State Vesak: decision 1.
+- Checked by a throwaway run of the real code: the card on every day of 2026
+  from a fresh install, the Settings buttons, and every extra-month year to
+  2099. The check fails with 2026's extra month taken out.
+
+**Open, for another session.** Each needs the user's say before code changes.
+
+1. **Guard the extra-month years after 2035.** The tests pin every fortnight
+   to 2035, then only sample dates. Measure first: drop each later
+   extra-month year in a scratch copy and note which ones the tests miss.
+   Then propose the smallest test that catches them all (the test-writer
+   agent writes it). Dropping 2026's matches the gazette's Poya days for
+   Aug–Dec 2026 and Mahamevnawa's 8 and 23 Dec. Those are almanac days,
+   mostly a day before the full moon (see *What was checked*), so this is no
+   evidence against it: the gazette and the Thai table both have a 2026
+   extra month.
+2. **Correcting ahead.** A press reaches only the next uposatha, so a change
+   announced in January waits until its date is near. Bring the user options:
+   keep it, or let the row step to a later uposatha.
+3. **Naming the extra month, once month names come.** Decision 11 keeps them
+   out, but the daily planner has them and will be merged. In 2026 the
+   gazette made Poson the extra month, the Mahanayakes Vesak (by the visā
+   nakata). Find what decides it, then propose a rule or a per-year override.
+   The planner's side goes in its own docs.
 
 ## Licences
 
