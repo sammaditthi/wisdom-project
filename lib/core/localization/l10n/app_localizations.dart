@@ -1653,6 +1653,30 @@ abstract class AppLocalizations {
   /// **'Vikāla until {time} tomorrow'**
   String vinayaTimesSummaryVikala(String time);
 
+  /// Settings > Time: the next uposatha's date, above the buttons that move it. The date follows vinayaTimesDatePattern: Wed 9 Dec
+  ///
+  /// In en, this message translates to:
+  /// **'Next uposatha: {date}'**
+  String vinayaTimesNextUposatha(String date);
+
+  /// Settings > Time: under the next uposatha's date, what the buttons are for
+  ///
+  /// In en, this message translates to:
+  /// **'If your monastery keeps another day, move it here. The later dates move with it.'**
+  String get vinayaTimesCorrectionHint;
+
+  /// Settings > Time: button that moves the next uposatha to the day before
+  ///
+  /// In en, this message translates to:
+  /// **'A day earlier'**
+  String get vinayaTimesDayEarlier;
+
+  /// Settings > Time: button that moves the next uposatha to the day after
+  ///
+  /// In en, this message translates to:
+  /// **'A day later'**
+  String get vinayaTimesDayLater;
+
   /// Settings > Time: footnote under the summary box
   ///
   /// In en, this message translates to:

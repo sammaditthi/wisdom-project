@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:the_wisdom_project/core/storage/key_value_store_provider.dart';
+import 'package:the_wisdom_project/core/storage/storage_keys.dart';
 import 'package:the_wisdom_project/data/repositories/sun_times_repository_impl.dart';
 import 'package:the_wisdom_project/domain/entities/vinaya_times/city.dart';
 import 'package:the_wisdom_project/domain/entities/vinaya_times/dawn_method.dart';
@@ -108,5 +109,66 @@ void main() {
     final restarted = containerAt(now, store: store);
     expect(restarted.read(vinayaTimesCityProvider), City.jaffna);
     expect(restarted.read(dawnMethodProvider), DawnMethod.paAuk);
+  });
+
+  group('a corrected uposatha', () {
+    const key = StorageKeys.vinayaTimesUposathaCorrections;
+    // The new moon of 9 Dec 2026 ends fortnight 27.
+    const number = 27;
+    final now = DateTime.utc(2026, 12, 1, 6);
+
+    test('moves on the card at once and survives a restart', () async {
+      final store = InMemoryKeyValueStore();
+      final first = containerAt(now, store: store);
+      // Held open, as the card holds it, so a move must change it in place.
+      final card = first.listen(vinayaTimesProvider, (_, __) {});
+      expect(card.read().nextUposatha!.date, DateTime.utc(2026, 12, 9));
+
+      await first.read(uposathaCorrectionsProvider.notifier).move(number, -1);
+      expect(card.read().nextUposatha!.date, DateTime.utc(2026, 12, 8));
+
+      final restarted = containerAt(now, store: store);
+      expect(restarted.read(uposathaCorrectionsProvider), {number: -1});
+      expect(
+        restarted.read(vinayaTimesProvider).nextUposatha!.date,
+        DateTime.utc(2026, 12, 8),
+      );
+    });
+
+    test('moves by one day at most; the opposite move undoes it', () async {
+      final store = InMemoryKeyValueStore();
+      final container = containerAt(now, store: store);
+      final corrections = container.read(uposathaCorrectionsProvider.notifier);
+
+      await corrections.move(number, 1);
+      await corrections.move(number, 1);
+      expect(container.read(uposathaCorrectionsProvider), {number: 1});
+
+      await corrections.move(number, -1);
+      expect(container.read(uposathaCorrectionsProvider), isEmpty);
+      expect(store.getString(key), isNull);
+    });
+
+    test('reset takes out every correction', () async {
+      final store = InMemoryKeyValueStore();
+      final container = containerAt(now, store: store);
+      final corrections = container.read(uposathaCorrectionsProvider.notifier);
+      await corrections.move(number, -1);
+      await corrections.move(33, 1);
+      expect(store.getJsonObject(key), {'27': -1, '33': 1});
+
+      await corrections.reset();
+      expect(container.read(uposathaCorrectionsProvider), isEmpty);
+      expect(store.getString(key), isNull);
+    });
+
+    test('a saved entry that makes no sense is dropped, the rest kept', () {
+      final store = InMemoryKeyValueStore({
+        key: '{"27":-1,"x":1,"33":2,"35":"1","37":0,"39":null}',
+      });
+      expect(containerAt(now, store: store).read(uposathaCorrectionsProvider), {
+        27: -1,
+      });
+    });
   });
 }

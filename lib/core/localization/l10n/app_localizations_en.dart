@@ -877,6 +877,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String vinayaTimesNextUposatha(String date) {
+    return 'Next uposatha: $date';
+  }
+
+  @override
+  String get vinayaTimesCorrectionHint =>
+      'If your monastery keeps another day, move it here. The later dates move with it.';
+
+  @override
+  String get vinayaTimesDayEarlier => 'A day earlier';
+
+  @override
+  String get vinayaTimesDayLater => 'A day later';
+
+  @override
   String get vinayaTimesCalendarNote =>
       'Uposatha dates follow the Sangha calendar, which can differ from the public Poya day.';
 

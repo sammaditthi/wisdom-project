@@ -1,11 +1,17 @@
 import 'package:the_wisdom_project/presentation/providers/vinaya_times_provider.dart';
 
-/// The minute clock, stopped at [at], so a test can stand at any instant:
-/// either side of aruṇa or midday, or between two minutes. The timer it
-/// inherits fires only if a test waits past the next minute, and disposing
-/// the container cancels it.
+/// The minute clock, stopped at a given instant, so a test can stand either
+/// side of aruṇa or midday, or between two minutes.
+///
+/// The timer it inherits is aimed at the real clock's next minute, which can be
+/// a moment away, so the ticks it sends are ignored.
 class StoppedClock extends MinuteClockNotifier {
-  StoppedClock(DateTime at) {
-    state = at;
+  StoppedClock(this._at) {
+    state = _at;
   }
+
+  final DateTime _at;
+
+  @override
+  set state(DateTime _) => super.state = _at;
 }
