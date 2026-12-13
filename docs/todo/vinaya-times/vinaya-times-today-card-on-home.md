@@ -35,8 +35,8 @@ notifications, merging the daily planner into this app.
 - **Still owed:** one offline check of the photos on dev.
 - **The calendar runs to 2099 and can be corrected in Settings**
   (2026-12-08). See *Built 2026-12-08*.
-- **2026's Adhi Vesak needed no change** (checked 2026-12-12). Three
-  follow-ups wait for another session: see *Extra (Adhi) months*.
+- **2026's extra month needed no change** (checked 2026-12-12). Its three
+  follow-ups were settled on 2026-12-13: see *Extra (Adhi) months*.
 - **Next to build:** decisions 24, 26 and 27; 28 once its colour is chosen.
 - **Do not** copy code or calendar files from Buddhist Sun (GPL-3.0), and do
   not take dawn logic from the canvas.
@@ -539,8 +539,10 @@ when the moon's phase begins and ends: it ends the phase at 06:21 on
 ### Extra (Adhi) months
 
 Checked 2026-12-12. The 2026 gazette had Vesak on 1 May and Adhi Poson on
-30 May. At the Mahanayakes' request (decided 24 Jan 2026), Vesak moved to
-30 May and 1 May became Adhi Vesak. Nothing in the app needed changing.
+30 May. At the Mahanayakes' request, by the visā nakata, Vesak moved to
+30 May ([decided 24 Jan 2026](https://www.adaderana.lk/news/117551/state-vesak-festival-to-be-held-on-may-30-minister)),
+which leaves 1 May as the extra month. No official notice found names it
+Adhi Vesak. Nothing in the app needed changing.
 
 - **The extra month's name moves no uposatha.** The rule sets the 14-day
   fortnights by their place in the season, never by month names, and the card
@@ -562,26 +564,53 @@ Checked 2026-12-12. The 2026 gazette had Vesak on 1 May and Adhi Poson on
 - Checked by a throwaway run of the real code: the card on every day of 2026
   from a fresh install, the Settings buttons, and every extra-month year to
   2099. The check fails with 2026's extra month taken out.
+- Without 2026's extra month, our dates would match the gazette's Poya days
+  for Aug–Dec 2026 and Mahamevnawa's 8 and 23 Dec. Those are almanac days,
+  mostly a day before the full moon (see *What was checked*), so this is no
+  evidence against it: the gazette and the Thai table both have a 2026
+  extra month.
 
-**Open, for another session.** Each needs the user's say before code changes.
+**Followed up 2026-12-13.**
 
-1. **Guard the extra-month years after 2035.** The tests pin every fortnight
-   to 2035, then only sample dates. Measure first: drop each later
-   extra-month year in a scratch copy and note which ones the tests miss.
-   Then propose the smallest test that catches them all (the test-writer
-   agent writes it). Dropping 2026's matches the gazette's Poya days for
-   Aug–Dec 2026 and Mahamevnawa's 8 and 23 Dec. Those are almanac days,
-   mostly a day before the full moon (see *What was checked*), so this is no
-   evidence against it: the gazette and the Thai table both have a 2026
-   extra month.
-2. **Correcting ahead.** A press reaches only the next uposatha, so a change
-   announced in January waits until its date is near. Bring the user options:
-   keep it, or let the row step to a later uposatha.
-3. **Naming the extra month, once month names come.** Decision 11 keeps them
-   out, but the daily planner has them and will be merged. In 2026 the
-   gazette made Poson the extra month, the Mahanayakes Vesak (by the visā
-   nakata). Find what decides it, then propose a rule or a per-year override.
-   The planner's side goes in its own docs.
+1. **The extra-month years are tested to 2099.** The tests had checked
+   every fortnight only to 2035. In a scratch run of 162 slips in the inputs
+   after 2035 they missed most, such as 47 of 48 extra months moved a year:
+   that shifts the dates by a whole moon, so most land on another uposatha's
+   date and a few sample dates cannot tell. The per-year lines now run to
+   2099 and catch all 162. *(user)*
+2. **Correcting ahead stays as it is.** The row reaches only the next
+   uposatha. Stepping ahead costs buttons, strings and tests, and a press
+   also moves up to seven uposathas just before it, back to the last 14-day
+   new moon, which ahead of time would still be to come. A list of
+   uposathas, if one comes, can give each row its own buttons. *(user)*
+3. **Naming the extra month waits for month names** (decision 11). *(user;
+   the proposal: my call)*
+   - **Who decides:** the government's
+     [Poya Committee](https://archives.sundayobserver.lk/2007/06/03/spe01.asp),
+     astrologers and monks, sets each year's Poya days and names a year
+     ahead, and they are gazetted. The Mahanayakes can have them changed,
+     as in 2026.
+   - **Its usual rule** is the almanac's: the lunar month in which the sun
+     enters no new sign is the extra one, named after the next month. It
+     gives the gazette's name for 7 of the 8 extra months since 2007. In
+     2023 the gazette had Adhi Esala (3 Jul) where the rule gives Adhi
+     Nikini (1 Aug).
+   - **The Sangha keeps Āsāḷha before the rains.** In 2012 the gazette had
+     Esala on 3 Jul and Adhi Binara inside the rains; the
+     [Sri Lankan list](https://dharma-records.buddhasasana.net/notices/uposatha-calendar-2012)
+     kept Āsāḷha on 1 Aug. Galduwa's
+     [2015 list](https://dharma-records.buddhasasana.net/texts/uposatha-calendar-2015)
+     has two Āsāḷhas at Gimhāna's end, where the count puts the extra month.
+   - **2029**, the count's next extra month, is a knife-edge for the rule:
+     the sun changes sign about 30 minutes from the new moon of 14 Apr, so
+     it can give Adhi Bak or Adhi Vesak.
+   - **Proposal**, since no rule fits every year: the full moon before the
+     rains is always Esala; one entry per extra-month year names its Adhi
+     month, from the gazette or the Mahanayakes (2026: Vesak); a year with
+     no entry shows no month names before Esala, rather than a guess that
+     could put Vesak a month early. Dates never change. Where the gazette
+     puts its extra month outside Gimhāna (2012, 2020), our names differ
+     from it for some months. The planner's side goes in its own docs.
 
 ## Licences
 
@@ -734,7 +763,7 @@ day is the uposatha. Plus the card's midday countdown, the one set of words
 the card works out itself. No integration test.
 
 - `test/domain/entities/vinaya_times/uposatha_calendar_test.dart`: the 2026
-  dates above; every fortnight to 2035, one line per year (a changed input
+  dates above; every fortnight to 2099, one line per year (a changed input
   means changing its year's line too); the *Control dates*, with and without
   corrections; corrections on two neighbouring uposathas, 27 and 28, adding
   up; and that any correction moves its uposatha by one day, with every
