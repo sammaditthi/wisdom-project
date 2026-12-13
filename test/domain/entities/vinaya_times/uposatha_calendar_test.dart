@@ -47,10 +47,12 @@ void main() {
     expect(actual, expected);
   });
 
-  // Every fortnight of the first ten years: one line per Sangha year (named
-  // after its Gimhāna, so it starts the November before), one group per season,
-  // in the order Hemanta, Gimhāna, Vassāna. 4 is a 14-day fortnight, 5 a 15-day
-  // one. A changed input moves dates, so it changes its year's line here too.
+  // Every fortnight to 2099: one line per Sangha year (named after its
+  // Gimhāna, so it starts the November before), one group per season, in the
+  // order Hemanta, Gimhāna, Vassāna. 4 is a 14-day fortnight, 5 a 15-day one.
+  // A changed input moves dates, so it changes its year's line here too. All
+  // years, not a sample: an extra month in the wrong year shifts the dates by
+  // a whole moon, so most land on another uposatha's date.
   const fortnights = [
     '55455545 5545554555 55455545', // 2026, extra month
     '55455545 55455545 55455545', // 2027
@@ -62,9 +64,73 @@ void main() {
     '55455545 55455545 55455545', // 2033
     '55455545 5545554555 55455545', // 2034, extra month
     '55455545 55455555 55455545', // 2035, extra day
+    '55455545 55455545 55455545', // 2036
+    '55455545 5545554555 55455545', // 2037, extra month
+    '55455545 55455545 55455545', // 2038
+    '55455545 55455545 55455545', // 2039
+    '55455545 5545554555 55455545', // 2040, extra month
+    '55455545 55455555 55455545', // 2041, extra day
+    '55455545 5545554555 55455545', // 2042, extra month
+    '55455545 55455545 55455545', // 2043
+    '55455545 55455545 55455545', // 2044
+    '55455545 5545554555 55455545', // 2045, extra month
+    '55455545 55455555 55455545', // 2046, extra day
+    '55455545 55455545 55455545', // 2047
+    '55455545 5545554555 55455545', // 2048, extra month
+    '55455545 55455545 55455545', // 2049
+    '55455545 5545554555 55455545', // 2050, extra month
+    '55455545 55455555 55455545', // 2051, extra day
+    '55455545 55455545 55455545', // 2052
+    '55455545 5545554555 55455545', // 2053, extra month
+    '55455545 55455545 55455545', // 2054
+    '55455545 55455545 55455545', // 2055
+    '55455545 5545554555 55455545', // 2056, extra month
+    '55455545 55455555 55455545', // 2057, extra day
+    '55455545 55455545 55455545', // 2058
+    '55455545 5545554555 55455545', // 2059, extra month
+    '55455545 55455545 55455545', // 2060
+    '55455545 5545554555 55455545', // 2061, extra month
+    '55455545 55455555 55455545', // 2062, extra day
+    '55455545 55455545 55455545', // 2063
+    '55455545 5545554555 55455545', // 2064, extra month
+    '55455545 55455545 55455545', // 2065
+    '55455545 55455555 55455545', // 2066, extra day
+    '55455545 5545554555 55455545', // 2067, extra month
+    '55455545 55455545 55455545', // 2068
+    '55455545 5545554555 55455545', // 2069, extra month
+    '55455545 55455545 55455545', // 2070
+    '55455545 55455555 55455545', // 2071, extra day
+    '55455545 5545554555 55455545', // 2072, extra month
+    '55455545 55455545 55455545', // 2073
+    '55455545 55455545 55455545', // 2074
+    '55455545 5545554555 55455545', // 2075, extra month
+    '55455545 55455555 55455545', // 2076, extra day
+    '55455545 55455545 55455545', // 2077
+    '55455545 5545554555 55455545', // 2078, extra month
+    '55455545 55455545 55455545', // 2079
+    '55455545 5545554555 55455545', // 2080, extra month
+    '55455545 55455545 55455545', // 2081
+    '55455545 55455555 55455545', // 2082, extra day
+    '55455545 5545554555 55455545', // 2083, extra month
+    '55455545 55455545 55455545', // 2084
+    '55455545 55455545 55455545', // 2085
+    '55455545 5545554555 55455545', // 2086, extra month
+    '55455545 55455555 55455545', // 2087, extra day
+    '55455545 5545554555 55455545', // 2088, extra month
+    '55455545 55455545 55455545', // 2089
+    '55455545 55455545 55455545', // 2090
+    '55455545 5545554555 55455545', // 2091, extra month
+    '55455545 55455555 55455545', // 2092, extra day
+    '55455545 55455545 55455545', // 2093
+    '55455545 5545554555 55455545', // 2094, extra month
+    '55455545 55455545 55455545', // 2095
+    '55455545 55455545 55455545', // 2096
+    '55455545 5545554555 55455545', // 2097, extra month
+    '55455545 55455555 55455545', // 2098, extra day
+    '55455545 5545554555 55455545', // 2099, extra month
   ];
 
-  test('every uposatha to 2035 follows from the fortnights above', () {
+  test('every uposatha to 2099 follows from the fortnights above', () {
     // Counted on from the seed, the Kattika full moon of 5 Nov 2025.
     var date = DateTime.utc(2025, 11, 5);
     final expected = <(DateTime, MoonPhase, int)>[];
