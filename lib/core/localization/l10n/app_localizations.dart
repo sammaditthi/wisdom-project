@@ -657,6 +657,18 @@ abstract class AppLocalizations {
   /// **'Next: {name}'**
   String nextSutta(String name);
 
+  /// Small word above the sutta name on the previous button at the end of the text
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get previous;
+
+  /// Small word above the sutta name on the next button at the end of the text
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
   /// Placeholder text for the in-page search text field
   ///
   /// In en, this message translates to:

@@ -305,6 +305,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get previous => 'Previous';
+
+  @override
+  String get next => 'Next';
+
+  @override
   String get findInPage => 'Find in page';
 
   @override

@@ -493,8 +493,8 @@ class PageTemplate {
   /// neighbours. A chapter's sections are inside one document and would give a
   /// reader mode a second, conflicting answer.
   ///
-  /// The arrow shows the direction; පෙර / ඊළඟ is there for screen readers.
-  /// A lone next keeps to the right by its own margin (`.pager .next`).
+  /// පෙර / ඊළඟ shows over the name, the arrow on the outer edge. A lone next
+  /// keeps to the right by its own margin (`.pager .next`).
   String _pager(_PagerTarget? previous, _PagerTarget? next, {bool rel = true}) {
     // Neither: no nav, or its rule would stand alone.
     if (previous == null && next == null) return '';

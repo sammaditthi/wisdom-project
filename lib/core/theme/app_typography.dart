@@ -126,8 +126,8 @@ class AppTypography extends ThemeExtension<AppTypography> {
   /// Style for modal/dialog titles
   final TextStyle dialogTitle;
 
-  /// Small grey text in menus: settings section headers, the hint line
-  /// under a menu option
+  /// Small grey text: settings section headers, the hint line under a menu
+  /// option, the Previous / Next over a step button's name
   final TextStyle menuSectionLabel;
 
   /// The layout letter (P, S) in the reader toolbar and its Layout menu

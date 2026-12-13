@@ -1,4 +1,4 @@
-import 'package:flutter/rendering.dart' show RenderParagraph, SelectedContent;
+import 'package:flutter/rendering.dart' show SelectedContent;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:the_wisdom_project/presentation/providers/reader_unit_provider.dart'
@@ -8,6 +8,7 @@ import 'package:the_wisdom_project/presentation/widgets/reader/reader_step_targe
     show ReaderStepTarget;
 
 import '../../../helpers/pump_app.dart';
+import '../../../helpers/test_view.dart';
 
 // Pali names in Sinhala script; the app's English chrome words them
 // "Previous: <name>" / "Next: <name>".
@@ -57,15 +58,26 @@ void main() {
 
       expect(p.left, footer.left);
       expect(n.right, footer.right);
-      // Same line: the pills are the same height and share a top.
+      // Same line: the pills share a top.
       expect(n.top, p.top);
       expect(n.left, greaterThan(p.right));
+      // One size for both, though the names differ in length.
+      expect(n.size, p.size);
+    });
+
+    testWidgets('short names: each pill a quarter of the row', (tester) async {
+      // Both names fit well inside a quarter of 1600.
+      tester.useWindow(const Size(1600, 600));
+      await pumpFooter(tester, previous: prev, next: next, width: 1600);
+
+      expect(tester.getSize(_pill(_prevName)).width, 1600 / 4);
+      expect(tester.getSize(_pill(_nextName)).width, 1600 / 4);
     });
 
     testWidgets('narrow: next drops below previous and stays at the right', (
       tester,
     ) async {
-      // Each pill is wider than 150, so two cannot share 300.
+      // Under 600 (40 × the name's 15px), the two stack.
       await pumpFooter(tester, previous: prev, next: next, width: 300);
 
       final footer = tester.getRect(find.byType(ReaderStepFooter));
@@ -118,11 +130,14 @@ void main() {
       expect(chrome(wide), oneLine);
     });
 
-    testWidgets('a long name wraps at its spaces, the pill held to 16em', (
+    testWidgets('a long name wraps at its spaces, both pills held to half', (
       tester,
     ) async {
+      await pumpFooter(tester, previous: prev, next: next);
+      final oneLine = tester.getSize(_pill(_prevName)).height;
+
       // Short words: the test font draws every letter a full em, so a
-      // sutta name's one word would already be wider than the cap.
+      // sutta name's one word would already be wider than half.
       final longName = List.filled(8, 'සුත්තං').join(' ');
       await pumpFooter(
         tester,
@@ -130,38 +145,36 @@ void main() {
         next: _target(ReaderStep.next, longName),
       );
 
-      final fontSize = tester
-          .renderObject<RenderParagraph>(find.text(longName))
-          .text
-          .style!
-          .fontSize!;
-      final pill = tester.getRect(_pill(longName));
-      expect(pill.width, lessThanOrEqualTo(16 * fontSize));
-      // Wrapped: taller than the one-line pill beside it.
-      expect(pill.height, greaterThan(tester.getSize(_pill(_prevName)).height));
+      final n = tester.getRect(_pill(longName));
+      // Half the row less half the 16px gap.
+      expect(n.width, (800 - 16) / 2);
+      // Wrapped: taller than one line.
+      expect(n.height, greaterThan(oneLine));
+      // The short name's pill takes the long one's width and height.
+      expect(tester.getSize(_pill(_prevName)), n.size);
       // Lines keep to the arrow's side: the end, for next.
       expect(tester.widget<Text>(find.text(longName)).textAlign, TextAlign.end);
     });
 
-    testWidgets('a word wider than 16em widens its pill rather than break', (
+    testWidgets('a word too wide for half the row stacks the pills whole', (
       tester,
     ) async {
-      final longWord = List.filled(3, _prevName).join();
+      final longWord = List.filled(2, _prevName).join();
       await pumpFooter(
         tester,
         previous: _target(ReaderStep.previous, longWord),
         next: next,
       );
 
-      final fontSize = tester
-          .renderObject<RenderParagraph>(find.text(longWord))
-          .text
-          .style!
-          .fontSize!;
-      final pill = tester.getSize(_pill(longWord));
-      expect(pill.width, greaterThan(16 * fontSize));
-      // Still one line: as tall as the short pill beside it.
-      expect(pill.height, tester.getSize(_pill(_nextName)).height);
+      final footer = tester.getRect(find.byType(ReaderStepFooter));
+      final p = tester.getRect(_pill(longWord));
+      final n = tester.getRect(_pill(_nextName));
+      // Wider than half: each takes the whole row, previous above next.
+      expect(p.width, footer.width);
+      expect(n.width, footer.width);
+      expect(n.top, greaterThanOrEqualTo(p.bottom));
+      // The word kept whole: one line, as tall as the short pill.
+      expect(p.height, n.height);
     });
 
     testWidgets('a word wider than the column stays inside it', (tester) async {

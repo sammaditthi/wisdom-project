@@ -187,6 +187,10 @@
 
   "nextSutta": "ඊළඟ: {name}",
 
+  "previous": "පෙර",
+
+  "next": "ඊළඟ",
+
   "findInPage": "පිටුවේ සොයන්න",
 
   "noInPageMatches": "0 / 0",

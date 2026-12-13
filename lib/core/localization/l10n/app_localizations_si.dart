@@ -306,6 +306,12 @@ class AppLocalizationsSi extends AppLocalizations {
   }
 
   @override
+  String get previous => 'පෙර';
+
+  @override
+  String get next => 'ඊළඟ';
+
+  @override
   String get findInPage => 'පිටුවේ සොයන්න';
 
   @override

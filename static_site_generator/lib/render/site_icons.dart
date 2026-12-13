@@ -72,18 +72,18 @@ const SiteIcon upIcon = SiteIcon(
   shapes: '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
 );
 
-/// The pager's arrows: the up button's arrow, turned. 16px is the app's 18
-/// (M3's button icon) at the site's 0.9 scale.
+/// The pager's arrows: the up button's arrow, turned. 22px is the app's 24
+/// at the site's 0.9 scale, rounded.
 const SiteIcon previousIcon = SiteIcon(
   'prev-icon',
-  size: 16,
+  size: 22,
   paint: '$_stroke $_round',
   shapes: '<path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>',
 );
 
 const SiteIcon nextIcon = SiteIcon(
   'next-icon',
-  size: 16,
+  size: 22,
   paint: '$_stroke $_round',
   shapes: '<path d="M5 12h14"/><path d="M12 5l7 7-7 7"/>',
 );

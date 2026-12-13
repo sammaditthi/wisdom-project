@@ -504,6 +504,16 @@
     }
   },
 
+  "previous": "Previous",
+  "@previous": {
+    "description": "Small word above the sutta name on the previous button at the end of the text"
+  },
+
+  "next": "Next",
+  "@next": {
+    "description": "Small word above the sutta name on the next button at the end of the text"
+  },
+
   "findInPage": "Find in page",
   "@findInPage": {
     "description": "Placeholder text for the in-page search text field"

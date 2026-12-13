@@ -101,6 +101,7 @@ Map<String, dynamic> get _fonts => {
     'tab': AppFonts.tabFontSize,
     'tree': AppFonts.treeFontSize,
     'pageNumber': AppFonts.pageNumberFontSize,
+    'resultTitle': AppFonts.resultTitleFontSize,
   },
 };
 

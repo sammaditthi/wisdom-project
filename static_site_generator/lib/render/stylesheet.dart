@@ -64,10 +64,11 @@ String buildStylesheet(ThemeTokens tokens, {required String fontVersion}) {
 /// scales with a reader's own browser font-size setting, which px would not.
 const String _twoColumnMinWidth = '48rem';
 
-/// Below this window width a pager pill holding the corpus's longest word
-/// could be wider than the column, so the pill is capped by the row instead
-/// (see `_writePageChrome`). `rem` as [_twoColumnMinWidth] explains.
-const String _pagerRowCapWidth = '24rem';
+/// Below this window width the pager's pills stack, as the app's do below a
+/// 600px row at its default text size: 576px less `.content`'s 36px of side
+/// padding is a 540px row, the app's 600 at the site's 0.9 scale. `rem` as
+/// [_twoColumnMinWidth] explains: 16px here.
+const String _pagerStackWidth = '36rem';
 
 /// The reading column in `rem` — `.content`. Every layout below
 /// [_twoColumnMinWidth], and every layout but side-by-side above it.
@@ -243,7 +244,7 @@ const double _columnGapRem = 1.75;
 String _focusRing({int offset = -2}) =>
     'outline: 2px solid var(--c-primary); outline-offset: ${offset}px;';
 
-/// Off screen but still read out: the layout radios and the pager's words.
+/// Off screen but still read out: the layout radios.
 const String _visuallyHidden =
     'position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; '
     'border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;';
@@ -376,61 +377,80 @@ void _writePageChrome(StringBuffer css, ThemeTokens tokens) {
   css.writeln();
   // Prev/next sit in the flow, not fixed — nothing should cover the text on a
   // small screen, and a static page has no scroll listener to hide them.
-  // A rule, then an outlined pill each at the column's edges, the name in
-  // full: the app's `ReaderStepFooter`. Too wide for one line, next wraps
-  // and keeps to the right. In `rem`, so its px land at the site's 0.9 scale.
-  // A pill is at most 16em (the app's `_maxPillEms`) and its name wraps at
-  // spaces; `min-width` beats `max-width`, so a long word widens it instead
-  // of breaking.
+  // A rule, then an outlined pill each at the column's edges, a small පෙර /
+  // ඊළඟ over the name: the app's `ReaderStepFooter`. In `rem`, so its px land
+  // at the site's 0.9 scale.
+  //
+  // Each pill is half the row, both one height. A pill whose longest word
+  // can't fit in half drops to a line of its own, the full row, so a name
+  // breaks at its spaces and hyphens, never inside a word. The app sizes its
+  // pills to the longer name instead: CSS can't give one pill the other's
+  // width and still wrap.
   css.writeln('.pager {');
   css.writeln('  display: flex;');
   css.writeln('  flex-wrap: wrap;');
-  css.writeln('  justify-content: space-between;');
-  // Each pill keeps its own height, as in the app: a wrapped name doesn't
-  // stretch its neighbour.
-  css.writeln('  align-items: center;');
   css.writeln('  gap: 1rem;');
   css.writeln('  margin-top: var(--page-gap);');
   css.writeln('  padding-top: 1.5rem;');
   css.writeln('  border-top: 1px solid var(--c-outline-variant);');
   css.writeln('}');
   css.writeln('.pager a {');
-  css.writeln('  display: inline-flex;');
+  // Two halves and the gap fill a line; alone on one, a pill grows to it.
+  css.writeln('  flex: 1 1 calc(50% - 0.5rem);');
+  // The arrow down both lines on the outer side, the label over the name.
+  css.writeln('  display: grid;');
+  css.writeln('  grid-template-columns: auto 1fr;');
+  css.writeln('  align-content: center;');
   css.writeln('  align-items: center;');
-  css.writeln('  gap: 0.5rem;');
+  css.writeln('  column-gap: 0.5rem;');
   css.writeln('  box-sizing: border-box;');
-  css.writeln('  min-width: min-content;');
-  css.writeln('  max-width: 16em;');
-  css.writeln('  min-height: 3rem;');
-  // M3's outlined button: 16 on the icon's side, 24 on the text's; 10 above
-  // and below for a wrapped name.
-  css.writeln('  padding: 0.625rem 1.5rem 0.625rem 1rem;');
+  // M3's outlined button: 16 on the icon's side, 24 on the text's, 16 above
+  // and below; a stadium, as M3's default shape.
+  css.writeln('  padding: 1rem 1.5rem 1rem 1rem;');
   css.writeln('  border: 1px solid var(--c-outline);');
-  // Half the one-line height: a pill on one line, rounded when it wraps.
-  css.writeln('  border-radius: 1.5rem;');
+  css.writeln('  border-radius: 999px;');
   css.writeln('  color: var(--c-on-surface);');
   css.writeln('  text-decoration: none;');
   css.writeln('  font-family: var(--font-ui);');
-  css.writeln('  font-size: ${_num(tokens.uiSizeEm('tree'))}rem;');
   css.writeln('  line-height: 1.4;');
   css.writeln('}');
+  // A lone pill keeps to half the row, a lone next to the end.
+  css.writeln('.pager a:only-child { flex-grow: 0; }');
+  css.writeln('.pager .next {');
+  css.writeln('  margin-inline-start: auto;');
+  css.writeln('  grid-template-columns: 1fr auto;');
+  css.writeln('  padding: 1rem 1rem 1rem 1.5rem;');
+  // Wrapped lines keep to the arrow's side.
+  css.writeln('  text-align: end;');
+  css.writeln('}');
   css.writeln(
-    '.pager .next { margin-inline-start: auto; '
-    'padding: 0.625rem 1rem 0.625rem 1.5rem; }',
+    '.pager .prev-icon, .pager .next-icon '
+    '{ grid-row: 1 / 3; color: var(--c-on-surface-variant); }',
+  );
+  css.writeln('.pager .next-icon { grid-column: 2; }');
+  css.writeln('.pager .prev .label, .pager .prev .name { grid-column: 2; }');
+  css.writeln('.pager .next .label, .pager .next .name { grid-column: 1; }');
+  // The app's `menuSectionLabel` over its `resultTitle` (500).
+  css.writeln(
+    '.pager .label { grid-row: 1; '
+    'font-size: ${_num(tokens.uiSizeEm('label'))}rem; '
+    'color: var(--c-on-surface-variant); }',
+  );
+  // `break-word`, not `anywhere`: the longest word stays in the pill's
+  // minimum width, which is what wraps the pill rather than the word.
+  css.writeln(
+    '.pager .name { grid-row: 2; margin-top: 0.125rem; '
+    'font-size: ${_num(tokens.uiSizeEm('resultTitle'))}rem; '
+    'font-weight: 500; overflow-wrap: break-word; }',
   );
   // The app's 8% ink tint on hover, near enough, without color-mix().
   css.writeln('.pager a:hover { background: var(--c-surface-container); }');
   css.writeln('.pager a:focus-visible { ${_focusRing()} }');
-  // Wrapped lines keep to the arrow's side.
-  css.writeln('.pager .name { overflow-wrap: break-word; }');
-  css.writeln('.pager .next .name { text-align: end; }');
-  // Read out, not shown: the arrow says it on screen.
-  css.writeln('.pager .label { $_visuallyHidden }');
-  // Where the longest word could outgrow the row, the row is the cap and
-  // only a word wider than it breaks. CSS can't say "widen for a word, but
-  // not past the row"; the app can.
-  css.writeln('@media (max-width: $_pagerRowCapWidth) {');
-  css.writeln('  .pager a { min-width: 0; max-width: 100%; }');
+  css.writeln('@media (max-width: $_pagerStackWidth) {');
+  css.writeln('  .pager a { flex-basis: 100%; max-width: 100%; }');
+  // Only here can a word be wider than the row (a phone, the longest names):
+  // it breaks rather than spill out of its pill. Wider, `min-width: 0` would
+  // drop the word from the pill's minimum, and nothing would wrap.
   css.writeln('  .pager .name { min-width: 0; }');
   css.writeln('}');
   css.writeln();

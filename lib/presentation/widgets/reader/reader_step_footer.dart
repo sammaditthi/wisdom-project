@@ -1,17 +1,17 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/l10n/app_localizations.dart';
-import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../providers/reader_unit_provider.dart' show ReaderStep;
 import 'reader_step_target.dart';
 
 /// Previous and next after the text: a rule, then an outlined pill each at
-/// the column's edges, the name in full. The static site's `.pager` draws
-/// the same.
+/// the column's edges, a small Previous / Next over the name. The static
+/// site's `.pager` draws the same.
 class ReaderStepFooter extends StatelessWidget {
   const ReaderStepFooter({super.key, this.previous, this.next});
 
@@ -19,16 +19,15 @@ class ReaderStepFooter extends StatelessWidget {
   final ReaderStepTarget? previous;
   final ReaderStepTarget? next;
 
-  /// A pill's widest, in its text size: a longer name wraps at its spaces
-  /// rather than stretching the pill. The static site's `.pager a` copies it.
-  static const double _maxPillEms = 16;
+  /// Narrower than this many of the name's size, a quarter of the row leaves
+  /// too little for a name, so the two stack: 600px at the default size.
+  static const double _stackBelowEms = 40;
 
   @override
   Widget build(BuildContext context) {
     final previous = this.previous;
     final next = this.next;
-    final fontSize =
-        context.typography.treeNodeLabel.fontSize ?? AppFonts.treeFontSize;
+    final nameSize = context.typography.resultTitle.fontSize!;
 
     // Controls, not text: a selection running past the text's end leaves
     // them out.
@@ -40,9 +39,10 @@ class ReaderStepFooter extends StatelessWidget {
           // M3's divider: 1px of outlineVariant.
           const Divider(height: 1),
           const SizedBox(height: 24),
-          _EdgeWrap(
-            maxChildWidth:
-                MediaQuery.textScalerOf(context).scale(fontSize) * _maxPillEms,
+          _StepRow(
+            stackBelow:
+                MediaQuery.textScalerOf(context).scale(nameSize) *
+                _stackBelowEms,
             start: previous == null
                 ? const SizedBox.shrink()
                 : _StepPill(target: previous),
@@ -64,12 +64,14 @@ class _StepPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = Theme.of(context).colorScheme.onSurface;
+    final l10n = AppLocalizations.of(context);
+    final typography = context.typography;
+    final colors = Theme.of(context).colorScheme;
     final isPrevious = target.step == ReaderStep.previous;
     // The toolbar's words, said once. On the label, not left to the Tooltip:
     // its message lands on a node around the button, a second stop for a
     // screen reader.
-    final tooltip = stepTooltip(AppLocalizations.of(context), target);
+    final tooltip = stepTooltip(l10n, target);
 
     return Tooltip(
       message: tooltip,
@@ -81,73 +83,85 @@ class _StepPill extends StatelessWidget {
         label: Semantics(
           label: tooltip,
           excludeSemantics: true,
-          // Wrapped lines keep to the arrow's side, and the pill hugs the
-          // longest of them.
-          child: Text(
-            target.name,
-            textAlign: isPrevious ? TextAlign.start : TextAlign.end,
-            textWidthBasis: TextWidthBasis.longestLine,
+          // Both lines keep to the arrow's side.
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: isPrevious
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.end,
+            children: [
+              Text(
+                isPrevious ? l10n.previous : l10n.next,
+                style: typography.menuSectionLabel,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                target.name,
+                // As search results name a sutta.
+                style: typography.resultTitle,
+                textAlign: isPrevious ? TextAlign.start : TextAlign.end,
+                textWidthBasis: TextWidthBasis.longestLine,
+              ),
+            ],
           ),
         ),
         style: OutlinedButton.styleFrom(
-          foregroundColor: ink,
-          iconColor: ink,
-          textStyle: context.typography.treeNodeLabel,
-          // 48 tall: the touch target.
-          minimumSize: const Size(0, 48),
-          // Half the one-line height: a pill on one line, a rounded
-          // rectangle when the name wraps.
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(24)),
-          ),
-          // M3's 16 on the icon's side, 24 on the text's. The default pads
-          // only for a leading icon. 10 above and below for wrapped lines.
+          foregroundColor: colors.onSurface,
+          iconColor: colors.onSurfaceVariant,
+          iconSize: 24,
+          // A pill sized to the other side's longer name: this name stays
+          // by its arrow.
+          alignment: isPrevious
+              ? AlignmentDirectional.centerStart
+              : AlignmentDirectional.centerEnd,
+          // Desktop's default (compact) takes 8px off the top and bottom
+          // padding.
+          visualDensity: VisualDensity.standard,
+          // 16 on the icon's side, M3's 24 on the text's.
           padding: isPrevious
-              ? const EdgeInsetsDirectional.fromSTEB(16, 10, 24, 10)
-              : const EdgeInsetsDirectional.fromSTEB(24, 10, 16, 10),
+              ? const EdgeInsetsDirectional.fromSTEB(16, 16, 24, 16)
+              : const EdgeInsetsDirectional.fromSTEB(24, 16, 16, 16),
         ),
       ),
     );
   }
 }
 
-/// [start] and [end] at the row's two edges. When they don't fit side by
-/// side, [end] drops to a line of its own and keeps to the end edge, which
-/// [Wrap] can't do: it starts every line at the same edge.
-///
-/// Each is at most [maxChildWidth] wide, but never narrower than its longest
-/// word: a name without spaces widens its pill rather than break. Only the
-/// row's own width can break a word.
-class _EdgeWrap extends MultiChildRenderObjectWidget {
-  _EdgeWrap({
-    required this.maxChildWidth,
+/// [start] and [end] at the row's two edges, one width and height for both:
+/// the wider pill's own width, kept between a quarter and a half of the row,
+/// and the taller one's height. A row narrower than [stackBelow] stacks them,
+/// each its full width; so does a word too long for half the row, which
+/// would otherwise break.
+class _StepRow extends MultiChildRenderObjectWidget {
+  _StepRow({
+    required this.stackBelow,
     required Widget start,
     required Widget end,
   }) : super(children: [start, end]);
 
-  final double maxChildWidth;
+  final double stackBelow;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderEdgeWrap(Directionality.of(context), maxChildWidth);
+      _RenderStepRow(Directionality.of(context), stackBelow);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderEdgeWrap renderObject) {
+  void updateRenderObject(BuildContext context, _RenderStepRow renderObject) {
     renderObject
       ..textDirection = Directionality.of(context)
-      ..maxChildWidth = maxChildWidth;
+      ..stackBelow = stackBelow;
   }
 }
 
-class _EdgeWrapParentData extends ContainerBoxParentData<RenderBox> {}
+class _StepRowParentData extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderEdgeWrap extends RenderBox
+class _RenderStepRow extends RenderBox
     with
-        ContainerRenderObjectMixin<RenderBox, _EdgeWrapParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _EdgeWrapParentData> {
-  _RenderEdgeWrap(this._textDirection, this._maxChildWidth);
+        ContainerRenderObjectMixin<RenderBox, _StepRowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _StepRowParentData> {
+  _RenderStepRow(this._textDirection, this._stackBelow);
 
-  /// Between the two on one line, and between the lines.
+  /// Between the two, side by side or stacked.
   static const double _gap = 16;
 
   TextDirection _textDirection;
@@ -157,10 +171,10 @@ class _RenderEdgeWrap extends RenderBox
     markNeedsLayout();
   }
 
-  double _maxChildWidth;
-  set maxChildWidth(double value) {
-    if (value == _maxChildWidth) return;
-    _maxChildWidth = value;
+  double _stackBelow;
+  set stackBelow(double value) {
+    if (value == _stackBelow) return;
+    _stackBelow = value;
     markNeedsLayout();
   }
 
@@ -169,8 +183,8 @@ class _RenderEdgeWrap extends RenderBox
 
   @override
   void setupParentData(RenderBox child) {
-    if (child.parentData is! _EdgeWrapParentData) {
-      child.parentData = _EdgeWrapParentData();
+    if (child.parentData is! _StepRowParentData) {
+      child.parentData = _StepRowParentData();
     }
   }
 
@@ -180,19 +194,14 @@ class _RenderEdgeWrap extends RenderBox
     _end.getMinIntrinsicWidth(double.infinity),
   );
 
-  /// [_maxChildWidth], widened to [child]'s longest word.
-  double _capOf(RenderBox child) =>
-      math.max(_maxChildWidth, child.getMinIntrinsicWidth(double.infinity));
-
-  /// Both sides on one line. An absent side is zero-wide and adds no gap.
-  static double _rowWidth(double start, double end) =>
-      start + (start > 0 && end > 0 ? _gap : 0) + end;
-
+  /// Side by side, both names on one line. An absent side is zero-wide and
+  /// adds no gap.
   @override
   double computeMaxIntrinsicWidth(double height) {
-    double widest(RenderBox child) =>
-        math.min(child.getMaxIntrinsicWidth(double.infinity), _capOf(child));
-    return _rowWidth(widest(_start), widest(_end));
+    final start = _start.getMaxIntrinsicWidth(double.infinity);
+    final end = _end.getMaxIntrinsicWidth(double.infinity);
+    final widest = math.max(start, end);
+    return start > 0 && end > 0 ? widest * 2 + _gap : widest;
   }
 
   @override
@@ -219,30 +228,52 @@ class _RenderEdgeWrap extends RenderBox
     BoxConstraints constraints,
     ChildLayouter layoutChild,
   ) {
-    BoxConstraints capped(RenderBox child) =>
-        BoxConstraints(maxWidth: math.min(constraints.maxWidth, _capOf(child)));
-    final start = layoutChild(_start, capped(_start));
-    final end = layoutChild(_end, capped(_end));
-    // The whole width when bounded, so [end] sits at the far edge.
-    final width = constraints.hasBoundedWidth
+    final row = constraints.hasBoundedWidth
         ? constraints.maxWidth
-        : _rowWidth(start.width, end.width);
-    // An absent side is zero-sized and never pushes the other down.
-    final oneLine =
-        start.isEmpty || end.isEmpty || start.width + _gap + end.width <= width;
-    final height = oneLine
-        ? math.max(start.height, end.height)
-        : start.height + _gap + end.height;
-    final rtl = _textDirection == TextDirection.rtl;
-    double atStart(Size child) => rtl ? width - child.width : 0;
-    double atEnd(Size child) => rtl ? 0 : width - child.width;
-    return (
-      size: constraints.constrain(Size(width, height)),
-      start: Offset(atStart(start), oneLine ? (height - start.height) / 2 : 0),
-      end: Offset(
-        atEnd(end),
-        oneLine ? (height - end.height) / 2 : start.height + _gap,
+        : computeMaxIntrinsicWidth(double.infinity);
+    final half = (row - _gap) / 2;
+    // A pill's min intrinsic width holds its longest word: wider than half
+    // the row, the two stack so the word keeps whole. Only a word wider than
+    // the row itself still breaks. Flutter measures a hyphenated run as one
+    // word, so such a name can stack where it would have wrapped at a hyphen.
+    bool tooLong(RenderBox child) =>
+        child.getMinIntrinsicWidth(double.infinity) > half;
+
+    if (row < _stackBelow || tooLong(_start) || tooLong(_end)) {
+      final full = BoxConstraints.tightFor(width: row);
+      final start = layoutChild(_start, full);
+      final end = layoutChild(_end, full);
+      // An absent side is zero-high and adds no gap.
+      final gap = start.isEmpty || end.isEmpty ? 0.0 : _gap;
+      final endTop = start.height + gap;
+      return (
+        size: constraints.constrain(Size(row, endTop + end.height)),
+        start: Offset.zero,
+        end: Offset(0, endTop),
+      );
+    }
+
+    final width = clampDouble(
+      math.max(
+        _start.getMaxIntrinsicWidth(double.infinity),
+        _end.getMaxIntrinsicWidth(double.infinity),
       ),
+      row / 4,
+      half,
+    );
+    // Each at its own height first, then both at the taller one's.
+    final height = math.max(
+      layoutChild(_start, BoxConstraints.tightFor(width: width)).height,
+      layoutChild(_end, BoxConstraints.tightFor(width: width)).height,
+    );
+    final both = BoxConstraints.tightFor(width: width, height: height);
+    layoutChild(_start, both);
+    layoutChild(_end, both);
+    final rtl = _textDirection == TextDirection.rtl;
+    return (
+      size: constraints.constrain(Size(row, height)),
+      start: Offset(rtl ? row - width : 0, 0),
+      end: Offset(rtl ? 0 : row - width, 0),
     );
   }
 

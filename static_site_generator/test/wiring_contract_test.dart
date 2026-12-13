@@ -1168,17 +1168,20 @@ void main() {
           expect(next, contains('<span class="label">ඊළඟ</span>'));
         }
       }
-      // Hidden off screen, not with display: none, which would silence it
-      // for a screen reader too.
+      // The body of the rule whose selector is exactly [selector].
+      String rule(String selector) => RegExp(
+        '${RegExp.escape(selector)} \\{([^}]*)\\}',
+      ).firstMatch(css)!.group(1)!;
+      // පෙර / ඊළඟ show over the name, for the eye and a screen reader alike.
       expect(
-        css,
-        contains('.pager .label { position: absolute; width: 1px;'),
-        reason: 'The pager words must stay readable to a screen reader.',
+        rule('.pager .label'),
+        allOf(isNot(contains('position: absolute')), isNot(contains('none'))),
+        reason: 'The pager words must stay on screen.',
       );
       // A lone next is kept to the end edge by this rule alone.
       expect(
-        css,
-        contains('.pager .next { margin-inline-start: auto;'),
+        rule('.pager .next'),
+        contains('margin-inline-start: auto;'),
         reason: 'Without it a lone next sits at the start edge.',
       );
     });
