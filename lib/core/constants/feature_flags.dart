@@ -11,3 +11,13 @@ import 'package:flutter/foundation.dart';
 bool get kEnableHome =>
     const bool.fromEnvironment('ENABLE_HOME') ||
     (!kIsWeb && defaultTargetPlatform == TargetPlatform.macOS);
+
+/// The study space (bookmarks, read marks, highlights, notes, and their sync
+/// to a Google Sheet): on only in the macOS app and in builds made with
+/// `--dart-define=ENABLE_STUDY_SPACE=true` (the web dev deploy) while it is
+/// built. Same platform check as [kEnableHome].
+// TODO(study-space): delete this flag, every check on it, and the
+// ENABLE_STUDY_SPACE define in scripts/app/web/deploy.sh, when it ships.
+bool get kEnableStudySpace =>
+    const bool.fromEnvironment('ENABLE_STUDY_SPACE') ||
+    (!kIsWeb && defaultTargetPlatform == TargetPlatform.macOS);

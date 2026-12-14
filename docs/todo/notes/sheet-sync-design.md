@@ -5,8 +5,9 @@ Sheet. Split from the study space design (`study-space-design.md`) on
 2026-12-14. The study space is its first user, the daily planner the next.
 
 **Built:** the sync pass, `lib/data/sync/`, and its tests
-(`sheet-sync-tests.md`). **Not built:** the Google calls, the scheduler, the
-device id, the Settings entry.
+(`sheet-sync-tests.md`); the scheduler, the device id and new ids (2026-12-14,
+no tests yet). **Not built:** the Google calls, the Settings entry, and the
+providers that wire the pass, the scheduler and the app's lifecycle together.
 
 ## Decided
 
@@ -56,6 +57,8 @@ By the user, 2026-12-14:
   (*When it runs*).
 - **The device keeps no row numbers.** Each pass learns them from the index
   (*Ways considered*).
+- **A failed sync retries at fixed times, then stops**, whatever the limit,
+  with no randomness (*When it runs*).
 
 ## What each side keeps
 
@@ -144,12 +147,25 @@ device has written.
   arrive on the next trigger.
 - **One sync at a time per device.** A sync asked for while one runs runs once
   more after it, so an edit made during a sync isn't left waiting (built).
-- **After a failure:** retry after a pause that doubles each time, plus a few
-  random seconds, so two devices that come back online together (a village's
-  network returning) don't keep syncing in step. Never more often than the
-  limit.
+- **After a failure:** retry after 30 seconds, 2 minutes, 10 minutes and
+  30 minutes, whatever the limit, then stop. The sync line says it couldn't
+  sync. After the stop, each trigger and *Sync now* tries once, with no
+  retries after it. A success starts it all over.
+- **A failure only the person can fix stops at once:** access revoked, a web
+  sign-in that needs a tap, Drive full. The `SheetApi` throws
+  `SyncNeedsPerson`, which doesn't say which yet (*Left to the builder*).
+- **A sheet changed by a newer app stops the automatic syncs** (*When the
+  sheet's layout changes*). *Sync now* still tries. Updating the app restarts
+  it, and syncing goes on.
 - **Web tabs** each sync on their own, with no lock: two tabs syncing at once
   still agree (*What it costs*).
+- **Built:** `SyncScheduler` (`lib/data/sync/sync_scheduler.dart`). While a
+  retry waits, a trigger waits for it. *Sync now* runs at once, and its failure
+  changes nothing: a waiting retry still runs. Restarting the app forgets the
+  stop. *(my call)*
+- **Riverpod's retry stays off** for the scheduler's provider. The scheduler
+  retries a failed sync itself; Riverpod's retry only builds a provider again
+  when its build throws, and building the scheduler syncs nothing. *(my call)*
 
 ## Two devices write at the same moment
 
@@ -334,7 +350,11 @@ Measured 2026-12-13, with 12-character ids and compressed responses:
 - **The device id** is kept outside the feature's database and out of every
   backup, so a phone restored from a backup is a new device. Two devices
   sharing an id can make two different edits with the same version, and then
-  neither ever fetches the other's.
+  neither ever fetches the other's. It sits in the app's cache folder, which
+  iOS and Android leave out of their backups, and Time Machine too
+  (`tmutil isexcluded` on the macOS app's cache folder, checked 2026-12-14),
+  and in `localStorage` on web. If the OS clears it, a new id is made: a new
+  id is always safe.
 - **Packages:** `google_sign_in` signs in on Android, iOS, macOS and web, and
   hands over the access header. The Sheets and Drive calls, about six, are
   plain requests on the `http` package the app already uses. No `googleapis`:
@@ -405,25 +425,28 @@ Measured 2026-12-13, with 12-character ids and compressed responses:
 - **A data tab deleted or renamed by hand** fails the index read, so the sync
   stops. Make the tab again, empty, and let the devices fill it (rule 2)?
 - **Switching Google accounts** with data on the device.
-- **Web storage.** Ask the browser to keep the site's storage
-  (`navigator.storage.persist`), or it may evict the database with its unsent
-  changes. Safari may delete a site's storage after 7 days without a visit.
-- **Riverpod's retry** is off app-wide. Decide whether the sync's provider
-  opts back in (`docs/done/upgrades/riverpod-3-upgrade.md`).
+- **Web storage.** The content installer already asks the browser to keep the
+  site's storage (`navigator.storage.persist`), and that covers every database
+  the site keeps. But the browser may say no, and Safari may delete a site's
+  storage after 7 days without a visit, unsent changes included.
 - **ADR-003's wording**, see *Decided*.
 
 ## Left to the builder
 
-The pass is built. The Google calls behind `SheetApi`, the store behind
-`SyncStore` and the scheduler are not. Each trap below has a test waiting in
-`sheet-sync-tests.md`.
+The pass, the scheduler and the study space's store behind `SyncStore`
+(`NotesSyncStore`) are built. The Google calls behind `SheetApi` are not. Each
+trap below has a test waiting in `sheet-sync-tests.md`.
 
 **Reading**
 
 - Read with `UNFORMATTED_VALUE`, so `updatedAt` stays a whole number.
+- Quote tab names in ranges (`'_items'!A:C`), and repeat `ranges=` once per
+  range in `values:batchGet` (checked 2026-12-13).
 - Google drops empty rows and cells at the end of a range, and leaves out
   `values` for an empty range. The index lists every tab asked for, an empty
   one as an empty list.
+- Read an empty cell inside a row as null, never `""`: a write sends null as
+  `""`, and a whole-sutta bookmark is found by `from_entry IS NULL`.
 - Fetch changed rows in as few ranges as possible. When many changed, fetch
   the whole tab: a long list of ranges makes too long a URL.
 - Ask Google for compressed responses.
@@ -436,6 +459,8 @@ The pass is built. The Google calls behind `SheetApi`, the store behind
   empty cell as `""`, so a blanked row or a delete keeps no old text.
 - Writing past a tab's last row fails, and a new tab has 1,000 rows. Add rows
   in the same request (`appendDimension`).
+- In `batchUpdate`, `updateCells` and `updateSheetProperties` need a `fields`
+  value, or Google rejects them (checked 2026-12-13).
 - Keep a request under about 2 MB; Google rejects 10 MB. Split a large write,
   such as a first connect, into parts.
 - A cell holds at most 50,000 characters, and one too long fails its whole
@@ -443,9 +468,9 @@ The pass is built. The Google calls behind `SheetApi`, the store behind
 
 **Errors**
 
-- Retry a request over Google's limit (Sheets 429, Drive 403
-  `userRateLimitExceeded`) after a pause that grows each time, with some
-  randomness (*When it runs*).
+- A request over Google's limit (Sheets 429, Drive 403
+  `userRateLimitExceeded`) fails the pass, and the scheduler's retries take
+  over (*When it runs*).
 - On a 401, drop the token (`clearAuthorizationToken`), ask for a new one, and
   retry once. On web a new token needs a tap: show *Reconnect* in the sync
   line, never a loop of prompts.
@@ -453,12 +478,13 @@ The pass is built. The Google calls behind `SheetApi`, the store behind
   Say so in the sync line; the edits wait on the device.
 - Access revoked in the Google account: stop, and keep what is unsent.
   Reconnecting finds the same sheet.
+- These three throw `SyncNeedsPerson` (`sheet_api.dart`), so the scheduler
+  stops at once: a web token that needs a tap, Drive full, access revoked.
+  Give it the reason first: the sync line shows *Reconnect* for a token or
+  revoked access and says when Drive is full, and today nothing says which.
 
 **The device**
 
-- `SyncStore.transaction` is one Drift transaction.
-- Keep the device id outside the feature's database and out of the OS backup.
-  Android's Auto Backup is on by default.
 - On Android, set the Web client's id as the server client id (ADR-003).
 - Check that desktop and web report *resume* when the window comes back to the
   front. If not, sync on window focus.

@@ -2,7 +2,8 @@
 
 Started 2026-11-15 as the sync design. Rewritten 2026-11-17 to cover the whole
 study space. The sync moved to its own doc, `sheet-sync-design.md`, on
-2026-12-14. Built so far: the generic sync pass only.
+2026-12-14. Built so far: the sync pass, and the parts of phase 1 that need no
+Google (*Handover*).
 
 **Status: draft.** The user's decisions are under *Decided* (Part 2).
 Everything else is proposed. Calls made without the user are marked
@@ -187,8 +188,17 @@ By the user, 2026-12-13:
 
 By the user, 2026-12-14:
 
-- **Only the newest copy of `notes.db` from before a migration is kept**
-  (*A new app version changes `notes.db`'s tables*).
+- **Only the newest copy of `notes.db` from before a migration is kept**,
+  inside the file, and an old web tab stops writing once a newer one has
+  migrated (*A new app version changes `notes.db`'s tables*, *An old tab*).
+- **`words` keeps the first 500 characters**, in `notes.db` and on the sheet.
+  With the place and the links, that is enough to find the rest.
+- **The tipitaka.lk link stays only while it is stitched from the row's own
+  fields** (*Links*). Never a separate effort to build it.
+- **The canon version is a constant** the canon sync writes (*A place in the
+  text*).
+- **"Use first, connect later" stays, with nothing built for a device that
+  never connects.** Connecting Google is what keeps the data.
 
 ## `notes.db`
 
@@ -204,10 +214,13 @@ By the user, 2026-12-14:
 - **Native:** the app's support folder, on every platform. Never the cache
   folder the content databases use outside Android, which the OS may clear.
 - **Web:** OPFS, named `notes`. The installer only deletes old versions of
-  `bjt-…` and `dict-…`.
-- **In the OS backup** (iCloud device backup, Android Auto Backup), so a lost
-  phone is survivable even without Google. The content databases stay out:
-  they download again (ADR-003).
+  `bjt-…` and `dict-…`. It opens with the content databases' mode,
+  `opfsLocks`, which holds a browser lock for each query and for each whole
+  transaction, so two tabs never write at once (drift 2.35.0,
+  `navigator_locks_interceptor.dart`; checked 2026-12-14).
+- **In the OS backup** (iCloud device backup, Android Auto Backup), as the
+  support folder is by default. The content databases stay out: they download
+  again (ADR-003).
 - **Layers as elsewhere:** Freezed entities (`Bookmark`, `ReadMark`,
   `Highlight`, `Note`, and `TextPlace` for a place in the text) and a
   repository interface in `domain/`. The database and its SQL in `data/`.
@@ -225,8 +238,8 @@ Bookmarks, highlights and note links all point at a place. One place is:
 | `from` | First paragraph, as `page.entry`: the page in the file and the paragraph on it, counted from 0. The same numbers as `?e=` and tipitaka.lk's links. Blank for the whole sutta. | `0.6` |
 | `to` | Last paragraph. Same as `from` for one paragraph. | `0.8` |
 | `lang` | The language of `words`, `pi` or `si`: the side the selection was made on. | `pi` |
-| `words` | The passage's words, cut at 500 characters. *(my call)* | `එවං මෙ සුතං…` |
-| `canon` | The canon text version the place was last checked against: `synced_on` from `scripts/bjt-sync-regen/bjt-provenance.json`. | `2026-10-19` |
+| `words` | The passage's first 500 characters. | `එවං මෙ සුතං…` |
+| `canon` | The canon text version the place was last checked against: the date of `synced_on` in `scripts/bjt-sync-regen/bjt-provenance.json`. | `2026-10-19` |
 
 - **Why the words.** BJT has no fixed paragraph ids (ours, `segmentId`, are
   counted when a file loads), and a canon sync can shift `page.entry`.
@@ -237,8 +250,13 @@ Bookmarks, highlights and note links all point at a place. One place is:
 - **Other editions later.** A blank edition means BJT. A later edition adds an
   `edition` column, and its `from` and `to` hold its own ids (SuttaCentral's
   segment ids).
-- **The app has to ship the canon version.** Today `bjt-provenance.json` only
-  sits next to the sync script.
+- **The canon version is a constant**, `canonVersion` in
+  `lib/core/constants/canon_version.dart`. The canon sync writes it from its
+  receipt's date in the same step (`bjt-sync-regen.md`, Step 8), so nothing
+  extra ships and the receipt stays out of the app.
+- **In the code, `canon` sits on the record**, not in `TextPlace`: the reader
+  builds a place, and saving stamps this app's canon. The sheet's columns are
+  as above.
 
 ### Finding a place again
 
@@ -297,6 +315,16 @@ Every data tab starts with the sync's four columns,
   **`path`** is the tree path above the sutta.
 - **The readable tabs** are `QUERY` or `FILTER` formulas over these columns
   that skip blank and deleted rows.
+- **`notes.db` keeps only the record.** The people columns are worked out when
+  a row is written to the sheet, and dropped when one is read; dates are kept
+  in milliseconds and turned into sheet dates there. They need the tree, the
+  site plan and the app's language, and only the sheet shows them. *(my call)*
+- **A row is read by column name, never by position.** A record column added
+  later goes on the right, after the people columns (`sheet-sync-design.md`,
+  *When the sheet's layout changes*). Each tab's columns are one list in sheet
+  order: it writes the header row and reads rows back.
+  `NotesSyncStore.putFromSheet` still takes a row's first cells, which holds
+  only while no record column comes after the people columns.
 
 ### Links
 
@@ -305,8 +333,9 @@ Every data tab starts with the sync's four columns,
   site opens the sutta. The app, once app links are live, opens the paragraph
   (`docs/todo/web-strategy/deep-linking-and-shareable-urls.md`).
 - **`tipitaka.lk`:** `https://tipitaka.lk/<nodeKey>/<page>-<entry>/<pali|sinh>`,
-  or `https://tipitaka.lk/<nodeKey>` for a sutta. It doesn't depend on this
-  project.
+  or `https://tipitaka.lk/<nodeKey>` for a sutta, stitched from the row's own
+  `nodeKey`, `from` and `lang`. It doesn't depend on this project. If it ever
+  needs more than the row holds, drop the column rather than build it.
 
 ### Limits
 
@@ -357,10 +386,25 @@ sync. Saved places are checked against their words (*Finding a place again*).
   leaves the old tables as they were. One with a slip can still succeed: say
   version 1.5 adds a colour to highlights, and its SQL wipes the text of every
   highlight on this device.
-- **So the file is copied aside before a migration runs.** The copy is deleted
-  after the first sync that leaves nothing unsent. Only the newest copy is
-  kept: making one deletes the older, so a device that never connects Google
-  keeps one copy, not one per update.
+- **So the tables are copied before a migration runs**, inside the same file
+  and the migration's own transaction: each table to `_before_v<N>_<table>`.
+  One way on every platform (on web the file sits inside Drift's worker, so
+  copying the file isn't simple), and a fix release can repair from the copy
+  in plain SQL.
+- **Only the newest copy is kept:** making one drops the older. The copy is
+  dropped after the first sync that leaves nothing unsent.
+
+### An old tab
+
+On web, a tab opened before a release keeps running the old app. Once a newer
+tab has migrated `notes.db`, the old tab would write with the old tables.
+
+- **Before each save or sync, a tab reads `notes.db`'s version**
+  (`user_version`). If it is newer than the tab knows, the tab stops writing
+  and asks for a reload.
+- **`bjt.db` doesn't need it to stay correct**: each version has its own file,
+  and an old tab keeps reading its own. Whether it should show the same
+  message is a `TODO(study-space)` in `web_database_installer.dart`.
 
 ### A newer app on another device changes the sheet
 
@@ -382,12 +426,14 @@ The sync's: `sheet-sync-design.md`, *Ways considered*.
 
 The sync's: `sheet-sync-design.md`, *Still open*.
 
-- **Web, two tabs writing `notes.db`.** The content databases open with drift's
-  `opfsLocks` mode. Check that it is safe for writes from two tabs; if not,
-  pick another mode or let one tab own the writes.
 - **When to delete the copy made before a migration.** The first sync with
   nothing unsent may come before anyone notices a slip in the migration.
-  Keeping the copy until the next migration costs one file.
+  Keeping the copy until the next migration costs a second copy of the data
+  in the file.
+- **A new bookmark where a moved one's id points.** A bookmark that moves
+  keeps its id (*Ids*), so a new bookmark on its old paragraph makes the same
+  id and would overwrite it. Can't happen until *Finding a place again* is
+  built; decide it then.
 - **Renamed nodeKeys.** A rename list (old key to new) from the canon sync would
   fix shared links and saved places together
   (`docs/todo/canon-sources/bjt-sync-regen.md`, step 3). Until then a renamed
@@ -407,3 +453,56 @@ The sync's: `sheet-sync-design.md`, *Left to the builder*.
   offsets for any-words highlights. Map those from the rendered text to the
   plain text.
 - Part-paragraph marks: reuse the in-page search's painting.
+- **Two parsers of `page.entry`:** `EntryRef.tryParse`
+  (`lib/domain/entities/study/text_place.dart`) and `TipitakaLink`'s private
+  `_parseEntry` (`packages/wisdom_shared/lib/src/links/tipitaka_link.dart`).
+  The second also takes a page alone (`e=12`). Make them one when a note's
+  links are read (*A note's text*).
+
+## Handover
+
+**2026-12-14 — phase 1's parts that need no Google are built.** On
+`feat/study-space`, not committed. Analyzer clean. No tests yet: the test agent
+writes them. Each part was run once in a scratch check: the scheduler on a
+fake clock, and bookmarks through the real sync pass on an in-memory
+`notes.db`.
+
+- **The flag:** `kEnableStudySpace` (`lib/core/constants/feature_flags.dart`),
+  on in the macOS app and the web dev deploy (`ENABLE_STUDY_SPACE` in
+  `scripts/app/web/deploy.sh`). Nothing checks it yet: no screen.
+- **`notes.db`:** `lib/data/database/notes/`: `notes_database.dart`, its
+  tables in `notes_tables.dart` (bookmarks only, schema version 1) and the
+  `SyncStore` in `notes_sync_store.dart`. `NotesDatabase.saveEdit` stamps and
+  saves every local edit, and `edits` tells the scheduler.
+- **The device id and new ids:** `lib/data/sync/device_id*.dart`,
+  `record_id.dart`.
+- **Bookmarks:** `TextPlace`, `EntryRef` and `Bookmark`
+  (`lib/domain/entities/study/`), `BookmarkRepository` and its implementation,
+  providers in `lib/presentation/providers/study_space_provider.dart`.
+- **The canon version:** `canonVersion`
+  (`lib/core/constants/canon_version.dart`), written by the canon sync.
+- **The scheduler:** `lib/data/sync/sync_scheduler.dart`, with its fixed
+  retries and stop (`sheet-sync-design.md`, *When it runs*). Nothing creates it
+  yet: it needs a `SheetApi`, which throws `SyncNeedsPerson` for a failure only
+  the person can fix. It doesn't say which failure yet (`sheet-sync-design.md`,
+  *Left to the builder*).
+
+**Next:**
+
+1. **The copy made before a migration and the old-tab check** (*A new app
+   version changes `notes.db`'s tables*, *An old tab*), with the first
+   migration. Schema version 1 has none.
+2. **The screens:** the study area and *Bookmark* in the selection menu, after
+   their own design. They read `bookmarkRepositoryProvider`.
+
+**Waiting on the user:**
+
+- The Google Cloud project in the Ops account, then the Web and Desktop OAuth
+  client ids. The Desktop client's secret stays in the password manager, never
+  in chat. Then spike S2 with `spikes/sheet_sync_spike/` in the prestudy
+  folder, and after it the real `SheetApi`, sign-in, and the providers that
+  wire `SheetSync`, the scheduler and the app's lifecycle together.
+- The calls marked *(my call)* in this doc and in `sheet-sync-design.md`.
+
+**Tests:** the test agent writes them for each part (`sheet-sync-tests.md`,
+*Left to test*). The sync's exist.

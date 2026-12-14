@@ -81,6 +81,8 @@ DEST_TEXT="$ROOT/assets/text"
 DEST_DATA="$ROOT/assets/data"
 DEST_TREE="$DEST_DATA/tree.json"
 RECEIPT="$ROOT/scripts/bjt-sync-regen/bjt-provenance.json"
+# The receipt's date, as a constant the app builds in (Step 8).
+CANON_VERSION_DART="$ROOT/lib/core/constants/canon_version.dart"
 
 # Data files (public/static/data) we vendor besides the 285 text files. tree.json is
 # guarded loudly on its own (Step 3); the other two are plain metadata the app also
@@ -460,9 +462,10 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# Step 8 — Write the provenance receipt (so Step 0 has something to compare)
+# Step 8 — Write the provenance receipt (so Step 0 has something to compare),
+# and its date as the app's canon version
 # ---------------------------------------------------------------------------
-step "Step 8 — Write the provenance receipt"
+step "Step 8 — Write the provenance receipt and the app's canon version"
 if [ "$BJT_OK" = false ]; then
   echo "  Receipt NOT written — bjt.db is stale (Step 5). Fix it and re-run this script."
 else
@@ -476,10 +479,17 @@ else
   "text_file_count": $DEST_COUNT
 }
 EOF
+  cat > "$CANON_VERSION_DART" <<EOF
+// Written by scripts/bjt-sync-regen/sync-regen.sh (Step 8). Don't edit by hand.
+
+/// The canon text this build ships: the date it was synced from tipitaka.lk.
+const canonVersion = '${SYNCED_ON:0:10}';
+EOF
   echo "Wrote $RECEIPT"
   echo "  upstream_sha : $NEW_SHA"
   echo "  synced_on    : $SYNCED_ON"
   echo "  text_files   : $DEST_COUNT"
+  echo "Wrote $CANON_VERSION_DART (${SYNCED_ON:0:10})"
 fi
 
 # ---------------------------------------------------------------------------
@@ -506,7 +516,7 @@ echo
 #     Step 4 flags that up front). The list is capped; the counts are always complete.
 echo "Pending changes in synced paths (M=modified, A=added, D=deleted):"
 REPORT_STAT="$(git -c core.quotepath=false status --porcelain \
-  -- "$DEST_TEXT" "${DATA_REPORT_PATHS[@]}" "$RECEIPT" 2>/dev/null || true)"
+  -- "$DEST_TEXT" "${DATA_REPORT_PATHS[@]}" "$RECEIPT" "$CANON_VERSION_DART" 2>/dev/null || true)"
 if [ -z "$REPORT_STAT" ]; then
   echo "    (no changes — assets already matched the mirror)"
 else
@@ -542,6 +552,6 @@ if [ "$TREE_CHANGED" = 1 ]; then
   echo
 fi
 echo "Done. Review the report above, then commit when happy:"
-echo "  git add assets/ scripts/bjt-sync-regen/bjt-provenance.json && git commit -m \"chore(canon): sync BJT text to ${NEW_SHA:0:12}\""
+echo "  git add assets/ scripts/bjt-sync-regen/bjt-provenance.json lib/core/constants/canon_version.dart && git commit -m \"chore(canon): sync BJT text to ${NEW_SHA:0:12}\""
 hr
 exit 0

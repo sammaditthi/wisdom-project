@@ -251,6 +251,9 @@ reads `upstream_sha` back out of this file). Without it we are back to guessing 
 vintage of copy #3. It lives **beside the script**, not in `assets/` — the receipt is
 tooling metadata, not canon content, and keeping it out lets `assets/` stay a faithful
 1-to-1 mirror of tipitaka.lk. It is committed together with the assets on every sync.
+The same step writes the date of `synced_on` to `lib/core/constants/canon_version.dart`,
+the canon version a saved bookmark or note records, so the app never reads the receipt
+(2026-12-14). Commit it with the receipt.
 
 ---
 

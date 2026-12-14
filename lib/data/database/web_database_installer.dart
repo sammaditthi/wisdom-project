@@ -134,6 +134,15 @@ class WebDatabaseInstaller {
     );
   }
 
+  /// Opens [name], a database this device writes itself (`notes`), in OPFS,
+  /// creating it on first use. Never downloaded, and never deleted by the
+  /// cleanup, which only removes old versions of [databases]. Waits for the
+  /// install, for its probe.
+  Future<DatabaseConnection> openDeviceDatabase(String name) async {
+    final probe = await _install();
+    return probe.open(WasmStorageImplementation.opfsLocks, name);
+  }
+
   Future<void> _run({bool reloadShortcut = true}) async {
     try {
       await _readManifest();
@@ -346,6 +355,9 @@ class WebDatabaseInstaller {
     }
   }
 
+  // TODO(study-space): should a tab still on an old version get the message
+  // notes.db gives an old tab, "a newer version is open: reload"?
+  // study-space-design.md, *An old tab*.
   /// Deletes the versions of our databases that no tab is using.
   ///
   /// Before the new download, not after, so the old version's space is freed

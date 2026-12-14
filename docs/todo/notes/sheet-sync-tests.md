@@ -56,7 +56,19 @@ test lands it; `memory_sync_store.dart`, a device's database.
 
 ## Left to test
 
-Each needs code that isn't built yet.
+Ready now (built 2026-12-14, no tests yet):
+
+- **W6**, and the scheduler's other rules: `SyncScheduler` on a fake clock.
+- **C4:** the device id (`lib/data/sync/device_id_native.dart`) is in the
+  cache folder; a fresh install makes a new one.
+- **`NotesSyncStore`**, the store on `notes.db`: run `sheet_sync_test.dart`'s
+  fixed steps on it, over an in-memory Drift database
+  (`NotesDatabase(NativeDatabase.memory())`), as well as on
+  `MemorySyncStore`. Also: a row from the sheet with its last cells left out.
+- **Bookmarks:** one record per place across devices; a run of paragraphs
+  refused; a removed bookmark blanked, then revived under the same id.
+
+The rest needs code that isn't built yet.
 
 ### The Google calls (`SheetApi`)
 
@@ -72,7 +84,7 @@ Against recorded responses, or a test sheet in the dev account.
 | R6 | A first connect with 2,000 highlights and long Sinhala notes | Parts of 2 MB or less |
 | R7 | One cell over 50,000 characters | The rest still syncs; the person is told which |
 | R8 | 1,500 scattered rows to fetch | No over-long URL: ranges merged, or the whole tab |
-| R9 | 429 on a write | A growing pause with randomness, then the pass starts over |
+| R9 | 429 on a write | The pass fails; the scheduler's retries start it over (W6) |
 | R10 | 401 mid-pass; web after an hour | Native renews once; web shows Reconnect, no loop |
 | R11 | Access revoked in the Google account | Stops, keeps what is unsent; reconnecting finds the same sheet |
 | R12 | Another platform's build connects (spike S2) | Finds the sheet, or the Picker; never a silent second sheet |
@@ -83,6 +95,7 @@ Against recorded responses, or a test sheet in the dev account.
 | R17 | Text with ZWJ, emoji, CRLF, a leading `=`, `+` or `'` | The same text back |
 | R18 | Another Google account, with data on the device | Asks before sending it into the other sheet |
 | R19 | Drive storage full; the sheet copied or renamed | A clear message; keeps the tagged original |
+| R20 | A blank cell inside a row, such as a whole-sutta bookmark's `from` | Read back as null, never `""` |
 
 ### The scheduler and the sync line
 
@@ -90,10 +103,10 @@ Against recorded responses, or a test sheet in the dev account.
 |---|---|---|
 | W1 | Edit, then lock the phone | A sync starts on going to the background, if the limit allows |
 | W2 | Typing a long note for 20 minutes | Synced once per limit while typing, not only at the end |
-| W3 | The sync line | Shows changes waiting, offline, update the app, reconnect, sheet trashed |
+| W3 | The sync line | Shows changes waiting, offline, couldn't sync, update the app, reconnect, Drive full, sheet trashed |
 | W4 | Web: a tab closed right after an edit; Safari not visited for 7 days | A sync when hidden; storage kept |
 | W5 | Disconnect, then reconnect the same account | Nothing lost or doubled |
-| W6 | *Sync at most every …* | Automatic syncs never closer than the limit; Sync now always runs; a retry waits a random extra few seconds |
+| W6 | *Sync at most every …*, and retries | Automatic syncs never closer than the limit; Sync now always runs; a failure retries after 30 s, 2, 10 and 30 min whatever the limit, then stops; after the stop each trigger tries once; `SyncNeedsPerson` stops at once; a success starts over; a clock set back holds no sync off past the limit; a newer layout stops the automatic syncs, while Sync now still tries and a success brings them back |
 
 ### The rest
 
