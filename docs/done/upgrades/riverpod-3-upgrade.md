@@ -46,7 +46,7 @@ While it retries, the provider is "loading" but carries the error, and `.when()`
 
 The fix is `noProviderRetry` (`lib/presentation/providers/provider_retry.dart`), passed as `retry:` to the root `ProviderScope` in `main.dart`, to `pumpApp` / `pumpAppWithScaffold` / `createTestContainer`, to every integration-test scope, and to the two tests that build their own scope around a failing provider (`status_message_view_panels_test.dart`, `dictionary_bottom_sheet_test.dart`). Riverpod's default can't be changed globally: `ProviderContainer.defaultRetry` is a static method.
 
-A provider can opt back in with its own `retry:`, which wins over the scope's (`origin.retry ?? container.retry` in `element.dart`). Nothing today fetches over the network through a provider: Research's question goes through `ResearchChatNotifier`. The notes sync with Google Sheets ([`study-space-design.md`](../../todo/notes/study-space-design.md)) may be the first, so decide there.
+A provider can opt back in with its own `retry:`, which wins over the scope's (`origin.retry ?? container.retry` in `element.dart`). Nothing today fetches over the network through a provider: Research's question goes through `ResearchChatNotifier`. The notes sync with Google Sheets ([`sheet-sync-design.md`](../../todo/notes/sheet-sync-design.md)) may be the first, so decide there.
 
 **2. Overriding one provider twice now throws** (`Tried to override a provider twice within the same container`). Hit by `tab_provider_test.dart` and `general_settings_page_test.dart`, which passed their own store on top of `createTestContainer`'s. `createTestContainer` and `defaultTestOverrides` now take `keyValueStore:` instead.
 
