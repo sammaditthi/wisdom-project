@@ -40,7 +40,8 @@ By the user, 2026-12-13:
   (*Deletes stay*). Clearing them after 90 days, the answer of 2026-11-17, lost
   data in the simulation (*Ways considered*).
 - **A record counts as sent once Google accepts the write.** The rare case
-  where that is wrong: *The "sent" window*.
+  where that is wrong: *The "sent" window*. Confirmed 2026-12-14, over waiting
+  for a later sync to see it (*Ways considered*).
 - **Packages: `google_sign_in` and plain `http`**, no `googleapis`
   (*Sign-in and privacy*).
 
@@ -186,7 +187,7 @@ window, X is lost. In the stress runs it shows only when a device is lost: 166,
 Real use needs two devices to sync within the same second or so, and then the
 covered one to be lost before it syncs again.
 
-Kept as it is (2026-12-14): see *Ways considered* and *Still open*.
+Kept as it is (the user, 2026-12-14): *Ways considered*.
 
 ## Rules it can't drop
 
@@ -375,6 +376,12 @@ Measured 2026-12-13, with 12-character ids and compressed responses:
 - **A follow-up sync after every write**, to confirm it landed. It closes most
   of *The "sent" window*, but adds an index read to every write, for a case
   that needs a lost device.
+- **Counting a record as sent only once a later sync sees it** (dropped
+  2026-12-14). No extra request, and in the stress runs about 8 times fewer
+  records shown as sent and then lost with their device. But it loses no less:
+  the sync sends the same either way, so only the sync line changes. And with
+  no polling, the line would show the last change as waiting until the next
+  sync, while the sheet nearly always holds it.
 
 ## Still open
 
@@ -390,10 +397,6 @@ Measured 2026-12-13, with 12-character ids and compressed responses:
     person picks the existing sheet once in the Google Picker, which grants
     that build access (ADR-003).
 - **Spike S3:** Windows sign-in (*Sign-in and privacy*). Not urgent.
-- **Count a record as sent only once a later sync sees it?** (asked
-  2026-12-14). No extra request, and in the stress runs about 8 times fewer
-  records shown as sent and then lost with their device. But the sync line
-  would show the last change as waiting until the next sync.
 - **Two devices connecting for the first time in the same minute** may each
   make a sheet. Find the other's by its tag and keep one.
 - **The sheet trashed in Drive.** Drive deletes it for good after 30 days, and
