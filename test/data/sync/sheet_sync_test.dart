@@ -1,25 +1,95 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:the_wisdom_project/data/database/notes/notes_database.dart';
+import 'package:the_wisdom_project/data/database/notes/notes_sync_store.dart';
+import 'package:the_wisdom_project/data/database/notes/notes_tables.dart';
 import 'package:the_wisdom_project/data/sync/sheet_sync.dart';
+import 'package:the_wisdom_project/data/sync/sync_record.dart';
+import 'package:the_wisdom_project/data/sync/sync_store.dart';
 
 import 'fake_sheet.dart';
 import 'memory_sync_store.dart';
 
 // Fixed steps through what the random runs can't pin down: what one pass
-// sends, and what it does when the sheet isn't what it expects.
+// sends, and what it does when the sheet isn't what it expects. Run on the
+// tests' own database and on the study space's `notes.db`.
 
-const _tab = '_items';
-const _text = 'එවං මෙ සුතං';
+const _tab = '_bookmarks';
+
+/// A bookmark's columns, in the sheet's order.
+const _values = <String, Object?>{
+  'created': 1765000000000,
+  'node_key': 'dn-1-1',
+  'from_entry': '0.6',
+  'lang': 'pi',
+  'words': 'එවං මෙ සුතං',
+  'canon': '2026-10-19',
+};
 
 void main() {
+  // Each device has a database of its own.
+  setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
+  tearDownAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = false);
+
+  group('in memory:', () => _steps(_openInMemory));
+  group('on notes.db:', () => _steps(_openNotesDb));
+}
+
+/// A device's database, and the edit a tap in the app makes to it.
+typedef _Database = ({
+  SyncStore store,
+  Future<void> Function(
+    String id, {
+    required String writer,
+    required int now,
+    required bool deleted,
+  })
+  edit,
+});
+
+_Database _openInMemory() {
+  final store = MemorySyncStore();
+  return (
+    store: store,
+    edit: (id, {required writer, required now, required deleted}) => store.edit(
+      _tab,
+      id,
+      writer: writer,
+      now: now,
+      deleted: deleted,
+      cells: _values.values.toList(),
+    ),
+  );
+}
+
+/// Stamps its edits with the real clock, not `now`.
+_Database _openNotesDb() {
+  final db = NotesDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  return (
+    store: NotesSyncStore(db, notesTables),
+    edit: (id, {required writer, required now, required deleted}) =>
+        db.saveEdit(
+          bookmarksTable,
+          id,
+          writer: writer,
+          deleted: deleted,
+          values: deleted ? const {} : _values,
+        ),
+  );
+}
+
+void _steps(_Database Function() open) {
   test('a new record costs the index and a write; then the index alone', () {
     fakeAsync((async) {
       final sheet = FakeSheet([_tab]);
-      final phone = _Device('phone', sheet)..edit(async, 'h1');
+      final phone = _Device(async, open(), 'phone', sheet)..edit('h1');
 
       expect(_syncNow(phone, sheet, async), SyncOutcome.done);
       expect(sheet.sent, ['index', 'write']);
-      expect(phone.store.hasUnsent(_tab), isFalse);
+      expect(phone.hasUnsent, isFalse);
 
       sheet.sent.clear();
       _syncNow(phone, sheet, async);
@@ -30,57 +100,62 @@ void main() {
   test('a fresh install fetches what the sheet holds and writes nothing', () {
     fakeAsync((async) {
       final sheet = FakeSheet([_tab]);
-      final phone = _Device('phone', sheet)
-        ..edit(async, 'h1')
-        ..edit(async, 'h2');
+      final phone = _Device(async, open(), 'phone', sheet)
+        ..edit('h1')
+        ..edit('h2');
       _syncNow(phone, sheet, async);
 
-      final laptop = _Device('laptop', sheet);
+      final laptop = _Device(async, open(), 'laptop', sheet);
       sheet.sent.clear();
       _syncNow(laptop, sheet, async);
 
       expect(sheet.sent, ['index', 'rows']);
-      expect(laptop.store.records(_tab).keys, unorderedEquals(['h1', 'h2']));
-      expect(laptop.store.records(_tab)['h1']!.cells, [_text]);
-      expect(laptop.store.hasUnsent(_tab), isFalse);
+      expect(laptop.records.keys, unorderedEquals(['h1', 'h2']));
+      expect(laptop.records['h1']!.cells, _values.values);
+      expect(laptop.hasUnsent, isFalse);
     });
   });
 
   test('a tab the index lacks stops the pass before it writes', () {
     fakeAsync((async) {
       final sheet = FakeSheet([_tab]);
-      final phone = _Device('phone', sheet, tabs: [_tab, '_notes'])
-        ..edit(async, 'h1');
+      final phone = _Device(
+        async,
+        open(),
+        'phone',
+        sheet,
+        tabs: [_tab, '_notes'],
+      )..edit('h1');
 
       final run = _start(phone, async);
       _landAll(sheet, async);
 
       expect(run.error, isA<StateError>());
       expect(sheet.sent, ['index']);
-      expect(phone.store.hasUnsent(_tab), isTrue);
+      expect(phone.hasUnsent, isTrue);
     });
   });
 
   test('a sheet from a newer app is left alone, and the edits wait', () {
     fakeAsync((async) {
       final sheet = FakeSheet([_tab])..layout = 2;
-      final phone = _Device('phone', sheet)..edit(async, 'h1');
+      final phone = _Device(async, open(), 'phone', sheet)..edit('h1');
 
       expect(_syncNow(phone, sheet, async), SyncOutcome.newerLayout);
       expect(sheet.sent, ['index']);
       expect(sheet.rows[_tab], isEmpty);
-      expect(phone.store.hasUnsent(_tab), isTrue);
+      expect(phone.hasUnsent, isTrue);
     });
   });
 
   test('a sync asked for during a pass sends the edit made meanwhile', () {
     fakeAsync((async) {
       final sheet = FakeSheet([_tab]);
-      final phone = _Device('phone', sheet)..edit(async, 'h1');
+      final phone = _Device(async, open(), 'phone', sheet)..edit('h1');
 
       final first = _start(phone, async);
       _land(sheet, async, 'phone'); // the index: the pass now writes h1
-      phone.edit(async, 'h2'); // too late for this pass
+      phone.edit('h2'); // too late for this pass
       final second = _start(phone, async);
       _landAll(sheet, async);
 
@@ -88,34 +163,34 @@ void main() {
       expect(second.outcome, SyncOutcome.done);
       expect(sheet.sent, ['index', 'write', 'index', 'write']);
       expect(sheet.rows[_tab]!.map((r) => r?.id), ['h1', 'h2']);
-      expect(phone.store.hasUnsent(_tab), isFalse);
+      expect(phone.hasUnsent, isFalse);
     });
   });
 
   test('an edit made while its write is in flight stays unsent', () {
     fakeAsync((async) {
       final sheet = FakeSheet([_tab]);
-      final phone = _Device('phone', sheet)..edit(async, 'h1');
+      final phone = _Device(async, open(), 'phone', sheet)..edit('h1');
 
       _start(phone, async);
       _land(sheet, async, 'phone'); // the index: the pass now writes h1
-      phone.edit(async, 'h1');
+      phone.edit('h1');
       _landAll(sheet, async);
 
-      expect(phone.store.hasUnsent(_tab), isTrue);
+      expect(phone.hasUnsent, isTrue);
     });
   });
 
   test('a version restored from the sheet\'s history is written over', () {
     fakeAsync((async) {
       final sheet = FakeSheet([_tab]);
-      final phone = _Device('phone', sheet)..edit(async, 'h1');
+      final phone = _Device(async, open(), 'phone', sheet)..edit('h1');
       _syncNow(phone, sheet, async);
       final before = sheet.snapshot();
 
       phone
-        ..edit(async, 'h1', deleted: true)
-        ..edit(async, 'h2');
+        ..edit('h1', deleted: true)
+        ..edit('h2');
       _syncNow(phone, sheet, async);
       sheet.restore(before); // h1 back as it was, h2 gone
       _syncNow(phone, sheet, async);
@@ -129,11 +204,11 @@ void main() {
   test('two devices that first connect at once both end up whole', () {
     fakeAsync((async) {
       final sheet = FakeSheet([_tab]);
-      final phone = _Device('phone', sheet);
-      final laptop = _Device('laptop', sheet);
+      final phone = _Device(async, open(), 'phone', sheet);
+      final laptop = _Device(async, open(), 'laptop', sheet);
       for (var i = 0; i < 200; i++) {
-        phone.edit(async, 'p$i');
-        laptop.edit(async, 'l$i');
+        phone.edit('p$i');
+        laptop.edit('l$i');
       }
 
       // Both read the empty sheet, so both write rows 0 to 199, and the
@@ -145,7 +220,7 @@ void main() {
       _land(sheet, async, 'phone');
       _land(sheet, async, 'laptop');
       expect(sheet.rows[_tab]!.map((r) => r!.id[0]).toSet(), {'l'});
-      expect(phone.store.hasUnsent(_tab), isFalse);
+      expect(phone.hasUnsent, isFalse);
 
       // The phone's next pass finds its records missing and sends them again.
       _syncNow(phone, sheet, async);
@@ -155,8 +230,8 @@ void main() {
       expect(ids.toSet(), hasLength(400));
       expect(ids, hasLength(400));
       for (final device in [phone, laptop]) {
-        expect(device.store.records(_tab), hasLength(400));
-        expect(device.store.hasUnsent(_tab), isFalse);
+        expect(device.records, hasLength(400));
+        expect(device.hasUnsent, isFalse);
       }
     });
   });
@@ -164,31 +239,51 @@ void main() {
 
 /// One simulated device: its database and its sync.
 class _Device {
-  _Device(this.name, FakeSheet sheet, {List<String> tabs = const [_tab]}) {
+  _Device(
+    this._async,
+    this._database,
+    this.name,
+    FakeSheet sheet, {
+    List<String> tabs = const [_tab],
+  }) {
     sync = SheetSync(
       api: sheet.clientFor(name),
-      store: store,
+      store: _database.store,
       tabs: tabs,
       layout: 1,
     );
   }
 
+  final FakeAsync _async;
+  final _Database _database;
   final String name;
-  final store = MemorySyncStore();
   late final SheetSync sync;
   int _clock = 1765000000000;
 
   /// Makes or edits [id], as a tap in the app does.
-  void edit(FakeAsync async, String id, {bool deleted = false}) {
-    store.edit(
-      _tab,
-      id,
-      writer: name,
-      now: _clock += 1000,
-      deleted: deleted,
-      cells: const [_text],
-    );
-    async.flushMicrotasks();
+  void edit(String id, {bool deleted = false}) => _wait(
+    _database.edit(id, writer: name, now: _clock += 1000, deleted: deleted),
+  );
+
+  bool get hasUnsent =>
+      _wait(_database.store.transaction((txn) => txn.states(_tab)))
+          .any((state) => state.unsent);
+
+  /// Every record, deletes included.
+  Map<String, SyncRecord> get records => _wait(
+    _database.store.transaction(
+      (txn) async => {
+        for (final state in await txn.states(_tab))
+          state.id: (await txn.record(_tab, state.id))!,
+      },
+    ),
+  );
+
+  T _wait<T>(Future<T> future) {
+    late T result;
+    future.then((value) => result = value);
+    _async.flushMicrotasks();
+    return result;
   }
 }
 

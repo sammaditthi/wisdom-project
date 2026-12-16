@@ -16,7 +16,7 @@ class NotesSyncStore implements SyncStore {
 
   @override
   Future<T> transaction<T>(Future<T> Function(SyncTxn txn) action) =>
-      _db.transaction(() => action(_NotesSyncTxn(_db, _tables)));
+      _db.writeTransaction(() => action(_NotesSyncTxn(_db, _tables)));
 }
 
 final class _NotesSyncTxn implements SyncTxn {

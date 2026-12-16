@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 
+import '../../sync/sheet_api.dart';
 import '../../sync/sync_record.dart';
 import 'notes_database_connection.dart';
 import 'notes_tables.dart';
@@ -37,7 +38,39 @@ class NotesDatabase extends GeneratedDatabase {
         }
       }
     }),
+    // Drift also runs this when the file is newer than this app. Always throw
+    // then: if it returned, Drift would set the file's version back.
+    onUpgrade: (m, from, to) async {
+      if (from > to) {
+        _openedNewer = true;
+        throw const OldTabException();
+      }
+      throw StateError('No migration of notes.db from $from to $to');
+    },
   );
+
+  /// The file was already newer when this app opened it. Remembered, because
+  /// on web the error loses its type on its way through Drift's worker.
+  bool _openedNewer = false;
+
+  /// Runs [action] as one transaction, as every save and sync must: throws
+  /// [OldTabException] once a newer app has changed the tables. Checked inside
+  /// the transaction, so a migration can't land between the check and the
+  /// write (`study-space-design.md`, *An old tab*).
+  Future<T> writeTransaction<T>(Future<T> Function() action) async {
+    try {
+      return await transaction(() async {
+        final row = await customSelect('PRAGMA user_version').getSingle();
+        if (row.read<int>('user_version') > schemaVersion) {
+          throw const OldTabException();
+        }
+        return action();
+      });
+    } catch (_) {
+      if (_openedNewer) throw const OldTabException();
+      rethrow;
+    }
+  }
 
   /// Fires after each edit made on this device, for the sync's scheduler.
   /// Records that arrive from the sheet don't count.
@@ -61,7 +94,7 @@ class NotesDatabase extends GeneratedDatabase {
               table.columnNames.every(values.containsKey)),
       'An edit gives every column of ${table.name}, not ${values.keys}',
     );
-    await transaction(() async {
+    await writeTransaction(() async {
       final kept = await customSelect(
         'SELECT updated_at FROM ${table.name} WHERE id = ?',
         variables: [Variable.withString(id)],
@@ -88,4 +121,10 @@ class NotesDatabase extends GeneratedDatabase {
     await _edits.close();
     await super.close();
   }
+}
+
+/// This tab runs an older app than the one that last changed `notes.db`'s
+/// tables. It must reload before it can save or sync.
+class OldTabException implements SyncNeedsPerson {
+  const OldTabException();
 }

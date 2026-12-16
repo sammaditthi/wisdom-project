@@ -19,9 +19,9 @@ abstract interface class SheetApi {
 
 // TODO(study-space): say which failure it was, so the sync line can show
 // Reconnect or Drive full. sheet-sync-design.md, *Left to the builder*.
-/// Thrown by a [SheetApi] for a failure retrying can't fix: access revoked, a
-/// web sign-in that needs a tap, the person's Drive full. The scheduler stops
-/// at once and waits for the person.
+/// A sync failure retrying can't fix: access revoked, a web sign-in that needs
+/// a tap, the person's Drive full, a web tab that must reload. The scheduler
+/// stops at once and waits for the person.
 class SyncNeedsPerson implements Exception {
   const SyncNeedsPerson();
 }

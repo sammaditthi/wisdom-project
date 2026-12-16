@@ -402,6 +402,23 @@ tab has migrated `notes.db`, the old tab would write with the old tables.
 - **Before each save or sync, a tab reads `notes.db`'s version**
   (`user_version`). If it is newer than the tab knows, the tab stops writing
   and asks for a reload.
+- **In the first release, not with the first migration.** An old tab runs the
+  code it was opened with, so a check added later never reaches it. Built:
+  `NotesDatabase.writeTransaction` throws `OldTabException`, and the scheduler
+  stops at once. The reload message comes with the screens.
+- **An old tab that first opens `notes.db` after the migration** fails while
+  opening it. Drift runs `onUpgrade` then too, with `from` above `to`. Built:
+  it throws, because if it returned, Drift would set the version back. It also
+  remembers why, because on web the error crosses Drift's worker and loses its
+  type. So `writeTransaction` throws `OldTabException` here too.
+- **Reads in such a tab fail with Drift's own error**, and so does adding a
+  bookmark, which looks its place up first. The screens must show the reload
+  message for these too.
+- **For the first migration** (drift 2.35.0, checked 2026-12-16):
+  - Drift writes `user_version` only after the migration has committed. Set it
+    inside the migration's own transaction too, or an old tab can save in
+    between.
+  - Keep `onUpgrade`'s check for a newer file (`from > to`).
 - **`bjt.db` doesn't need it to stay correct**: each version has its own file,
   and an old tab keeps reading its own. Whether it should show the same
   message is a `TODO(study-space)` in `web_database_installer.dart`.
@@ -461,11 +478,9 @@ The sync's: `sheet-sync-design.md`, *Left to the builder*.
 
 ## Handover
 
-**2026-12-14 — phase 1's parts that need no Google are built.** On
-`feat/study-space`, not committed. Analyzer clean. No tests yet: the test agent
-writes them. Each part was run once in a scratch check: the scheduler on a
-fake clock, and bookmarks through the real sync pass on an in-memory
-`notes.db`.
+**2026-12-14 — phase 1's parts that need no Google are built**, on
+`feat/study-space`. Tested since 2026-12-16 (`sheet-sync-tests.md`, *What is
+covered*).
 
 - **The flag:** `kEnableStudySpace` (`lib/core/constants/feature_flags.dart`),
   on in the macOS app and the web dev deploy (`ENABLE_STUDY_SPACE` in
@@ -489,11 +504,11 @@ fake clock, and bookmarks through the real sync pass on an in-memory
 
 **Next:**
 
-1. **The copy made before a migration and the old-tab check** (*A new app
-   version changes `notes.db`'s tables*, *An old tab*), with the first
-   migration. Schema version 1 has none.
-2. **The screens:** the study area and *Bookmark* in the selection menu, after
-   their own design. They read `bookmarkRepositoryProvider`.
+1. **The screens:** the study area and *Bookmark* in the selection menu, after
+   their own design. They read `bookmarkRepositoryProvider`, and show an old
+   tab the reload message.
+2. **The copy made before a migration** (*A new app version changes
+   `notes.db`'s tables*), with the first migration. Schema version 1 has none.
 
 **Waiting on the user:**
 
@@ -504,5 +519,4 @@ fake clock, and bookmarks through the real sync pass on an in-memory
   wire `SheetSync`, the scheduler and the app's lifecycle together.
 - The calls marked *(my call)* in this doc and in `sheet-sync-design.md`.
 
-**Tests:** the test agent writes them for each part (`sheet-sync-tests.md`,
-*Left to test*). The sync's exist.
+**Tests:** what is left is in `sheet-sync-tests.md`, *Left to test*.

@@ -154,6 +154,7 @@ device has written.
 - **A failure only the person can fix stops at once:** access revoked, a web
   sign-in that needs a tap, Drive full. The `SheetApi` throws
   `SyncNeedsPerson`, which doesn't say which yet (*Left to the builder*).
+  An old web tab stops the same way (`study-space-design.md`, *An old tab*).
 - **A sheet changed by a newer app stops the automatic syncs** (*When the
   sheet's layout changes*). *Sync now* still tries. Updating the app restarts
   it, and syncing goes on.

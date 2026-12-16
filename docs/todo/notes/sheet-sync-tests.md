@@ -6,8 +6,8 @@ review of 2026-12-13, where W was S. Spikes S2 and S3 are the design's.
 
 ## Run them
 
-- **Every time:** `flutter test test/data/sync/`, about 20 seconds. The
-  simulation does 100 runs a scenario.
+- **Every time:** `flutter test test/data/sync/ test/data/database/notes/`,
+  about 20 seconds. The simulation does 100 runs a scenario.
 - **After any big change to the sync**, the deep run:
   `flutter test test/data/sync/sheet_sync_simulation_test.dart --dart-define=SYNC_SIM_RUNS=3000`,
   about 7 minutes (`1000`: about 2½). Every scenario must pass.
@@ -40,7 +40,8 @@ scenarios:
 - an old version of the sheet restored
 - all of it at once
 
-`sheet_sync_test.dart`, fixed steps:
+`sheet_sync_test.dart`, fixed steps, on the tests' own database and on
+`notes.db`:
 
 - a new record costs the index and a write; an idle sync the index alone
 - a fresh install fetches what the sheet holds and writes nothing
@@ -51,24 +52,36 @@ scenarios:
 - a version restored from the sheet's history is written over
 - two devices that first connect at once, 200 records each, both end up whole
 
+`sync_scheduler_test.dart`, on a fake clock: the limit and its setting, an
+edit's 5 seconds, and what follows a failure (W6):
+
+- automatic syncs never closer than the limit; *Sync now* always runs
+- a failure retries after 30 s, 2, 10 and 30 min whatever the limit, then
+  stops; after the stop each trigger tries once; a success starts over
+- `SyncNeedsPerson` stops at once
+- a clock set back holds no sync off past the limit
+- a newer layout stops the automatic syncs; *Sync now* still tries, and a
+  success brings them back
+
+`device_id_native_test.dart`: the id sits in the cache folder alone, outside
+every backup, and a device without it gets a new one (C4). Not the web's, in
+`localStorage`.
+
+`test/data/database/notes/`: an edit stamped later than a version from a clock
+far ahead, a delete that keeps no text, a row from the sheet with its last
+cells left out, and an old web tab that saves and syncs nothing.
+
+`test/data/repositories/bookmark_repository_impl_test.dart`: one bookmark per
+place across devices, a run of paragraphs refused, and a removed bookmark
+blanked, then revived under the same id.
+
 The fakes: `fake_sheet.dart`, the sheet, which holds each request until the
 test lands it; `memory_sync_store.dart`, a device's database.
 
 ## Left to test
 
-Ready now (built 2026-12-14, no tests yet):
-
-- **W6**, and the scheduler's other rules: `SyncScheduler` on a fake clock.
-- **C4:** the device id (`lib/data/sync/device_id_native.dart`) is in the
-  cache folder; a fresh install makes a new one.
-- **`NotesSyncStore`**, the store on `notes.db`: run `sheet_sync_test.dart`'s
-  fixed steps on it, over an in-memory Drift database
-  (`NotesDatabase(NativeDatabase.memory())`), as well as on
-  `MemorySyncStore`. Also: a row from the sheet with its last cells left out.
-- **Bookmarks:** one record per place across devices; a run of paragraphs
-  refused; a removed bookmark blanked, then revived under the same id.
-
-The rest needs code that isn't built yet.
+Most of it needs code that isn't built yet. The web's device id
+(`lib/data/sync/device_id_web.dart`) needs a test in a browser.
 
 ### The Google calls (`SheetApi`)
 
@@ -106,13 +119,11 @@ Against recorded responses, or a test sheet in the dev account.
 | W3 | The sync line | Shows changes waiting, offline, couldn't sync, update the app, reconnect, Drive full, sheet trashed |
 | W4 | Web: a tab closed right after an edit; Safari not visited for 7 days | A sync when hidden; storage kept |
 | W5 | Disconnect, then reconnect the same account | Nothing lost or doubled |
-| W6 | *Sync at most every …*, and retries | Automatic syncs never closer than the limit; Sync now always runs; a failure retries after 30 s, 2, 10 and 30 min whatever the limit, then stops; after the stop each trigger tries once; `SyncNeedsPerson` stops at once; a success starts over; a clock set back holds no sync off past the limit; a newer layout stops the automatic syncs, while Sync now still tries and a success brings them back |
 
 ### The rest
 
 | Id | Case | Expected |
 |---|---|---|
-| C4 | Two installs share a device id (an Android backup restored) | Can't happen: the id is outside every backup. Test it with the device id |
 | C8 | One clock a year ahead | Its edits win while it is ahead; an edit on top of one still wins |
 | C21 | An `id` cell edited by hand | A second copy under the new id; the old id sent again |
 | C22 | A delete's row removed by hand while the deleting device is lost | The record comes back (known; worth pinning) |
