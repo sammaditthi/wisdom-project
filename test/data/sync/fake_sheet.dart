@@ -7,29 +7,52 @@ import 'package:the_wisdom_project/data/sync/sync_record.dart';
 /// Per tab, its data rows from row 0; null is a blank row.
 typedef SheetRows = Map<String, List<SyncRecord?>>;
 
+/// A sheet the fixed steps run on: [FakeSheet], or a fake Google behind the
+/// real `GoogleSheetApi`.
+abstract interface class TestSheet {
+  set layout(int version);
+
+  /// What the data tabs hold now.
+  SheetRows get rows;
+  List<PendingRequest> get pending;
+  List<String> get sent;
+
+  SheetApi clientFor(String device);
+
+  Object snapshot();
+  void restore(covariant Object snapshot);
+}
+
 /// A sheet in memory, shared by every simulated device. A request waits in
 /// [pending] until the test lands it, so other devices can act between one
 /// device's read and its write, as on the real network.
-class FakeSheet {
+class FakeSheet implements TestSheet {
   FakeSheet(Iterable<String> tabs) : rows = {for (final t in tabs) t: []};
 
+  @override
   SheetRows rows;
+  @override
   int layout = 1;
 
+  @override
   final pending = <PendingRequest>[];
   int writes = 0;
 
   /// The kind of each request sent, in order: `index`, `rows` or `write`.
+  @override
   final sent = <String>[];
 
+  @override
   SheetApi clientFor(String device) => _Client(this, device);
 
   /// A copy of every row, as Google's version history keeps it.
+  @override
   SheetRows snapshot() => {
     for (final e in rows.entries) e.key: [...e.value],
   };
 
   /// Restores [snapshot], as File → Version history → Restore does.
+  @override
   void restore(SheetRows snapshot) => rows = {
     for (final e in snapshot.entries) e.key: [...e.value],
   };

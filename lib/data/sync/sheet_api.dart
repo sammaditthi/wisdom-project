@@ -17,13 +17,27 @@ abstract interface class SheetApi {
   Future<void> write(SheetWrite write);
 }
 
-// TODO(study-space): say which failure it was, so the sync line can show
-// Reconnect or Drive full. sheet-sync-design.md, *Left to the builder*.
-/// A sync failure retrying can't fix: access revoked, a web sign-in that needs
-/// a tap, the person's Drive full, a web tab that must reload. The scheduler
-/// stops at once and waits for the person.
+/// What the person must do before syncing can go on.
+enum PersonStep {
+  /// Google access was revoked, or on web a new token needs a tap.
+  reconnect,
+
+  /// Their Drive is full.
+  freeDriveSpace,
+
+  /// This web tab runs an older app than the one that changed the database.
+  reloadTab,
+}
+
+/// A sync failure retrying can't fix. The scheduler stops at once and waits
+/// for the person, and [step] tells the sync line what to ask.
 class SyncNeedsPerson implements Exception {
-  const SyncNeedsPerson();
+  const SyncNeedsPerson(this.step);
+
+  final PersonStep step;
+
+  @override
+  String toString() => 'SyncNeedsPerson(${step.name})';
 }
 
 /// What one read of the index found.

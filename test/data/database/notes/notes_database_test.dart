@@ -174,7 +174,13 @@ void main() {
 
       await expectLater(
         _save(oldTab, words: 'භගවා'),
-        throwsA(isA<SyncNeedsPerson>()),
+        throwsA(
+          isA<SyncNeedsPerson>().having(
+            (e) => e.step,
+            'step',
+            PersonStep.reloadTab,
+          ),
+        ),
       );
 
       await pumpEventQueue();

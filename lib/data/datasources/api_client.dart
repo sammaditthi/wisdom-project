@@ -39,24 +39,39 @@ class ApiClient {
   /// paid for it, too high and a genuinely hung call sits there for minutes
   /// before reporting it.
   ///
+  /// [headers] go with this one call, such as an access token that changes.
+  ///
   /// Throws [ApiTimeoutException] past the timeout, [ApiNetworkException] when
   /// the server can't be reached, [ApiStatusException] on any non-200, and
   /// [ApiDecodeException] when a 200 body isn't a decodable JSON object.
   Future<Map<String, dynamic>> postJson(
     String path,
     Map<String, dynamic> body, {
+    Map<String, String> headers = const {},
     Duration? timeout,
   }) => _send(
     () => _client.post(
       Uri.parse('$_baseUrl$path'),
-      headers: _headers,
+      headers: {'Content-Type': 'application/json', ..._appHeaders, ...headers},
       body: jsonEncode(body),
     ),
     timeout ?? _timeout,
   );
 
-  Map<String, String> get _headers => {
-    'Content-Type': 'application/json',
+  /// GETs [path] and decodes a JSON object on 200. Otherwise as [postJson].
+  Future<Map<String, dynamic>> getJson(
+    String path, {
+    Map<String, String> headers = const {},
+    Duration? timeout,
+  }) => _send(
+    () => _client.get(
+      Uri.parse('$_baseUrl$path'),
+      headers: {..._appHeaders, ...headers},
+    ),
+    timeout ?? _timeout,
+  );
+
+  Map<String, String> get _appHeaders => {
     // review Finding #2: one home for the X-App-Token gate.
     if (_appToken != null) 'X-App-Token': _appToken,
   };

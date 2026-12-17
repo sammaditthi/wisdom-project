@@ -4,10 +4,11 @@ The generic sync between a feature's database on the device and its Google
 Sheet. Split from the study space design (`study-space-design.md`) on
 2026-12-14. The study space is its first user, the daily planner the next.
 
-**Built:** the sync pass, `lib/data/sync/`, and its tests
-(`sheet-sync-tests.md`); the scheduler, the device id and new ids (2026-12-14,
-no tests yet). **Not built:** the Google calls, the Settings entry, and the
-providers that wire the pass, the scheduler and the app's lifecycle together.
+**Built**, in `lib/data/sync/`, with tests (`sheet-sync-tests.md`): the sync
+pass, the scheduler, the device id and new ids, and the Google calls
+(2026-12-17, *The Google calls*). **Not built:** sign-in, finding or making the
+sheet, the Settings entry, and the providers that wire the pass, the scheduler
+and the app's lifecycle together.
 
 ## Decided
 
@@ -153,8 +154,9 @@ device has written.
   retries after it. A success starts it all over.
 - **A failure only the person can fix stops at once:** access revoked, a web
   sign-in that needs a tap, Drive full. The `SheetApi` throws
-  `SyncNeedsPerson`, which doesn't say which yet (*Left to the builder*).
-  An old web tab stops the same way (`study-space-design.md`, *An old tab*).
+  `SyncNeedsPerson`, whose `step` says what to ask: reconnect, or free Drive
+  space. An old web tab stops the same way, with *reload*
+  (`study-space-design.md`, *An old tab*).
 - **A sheet changed by a newer app stops the automatic syncs** (*When the
   sheet's layout changes*). *Sync now* still tries. Updating the app restarts
   it, and syncing goes on.
@@ -282,7 +284,8 @@ Measured 2026-12-13, with 12-character ids and compressed responses:
   records, 103 ms with 10,000, 386 ms with 30,000. A first connect: 0.5, 1.6
   and 4.2 seconds.
 - **A pass makes at most three requests**, more only when a large write is
-  split: about two on average in the simulation. Google allows 60 reads and 60
+  split, plus one small read before the app's first write (*The Google
+  calls*): about two on average in the simulation. Google allows 60 reads and 60
   writes a minute per user, and 300 of each a minute per Cloud project, shared
   by everyone. Free, with no daily cap (ADR-003).
 
@@ -317,6 +320,48 @@ Measured 2026-12-13, with 12-character ids and compressed responses:
 
   An older copy written over a newer one is not caught (2026-12-13): the next
   pass puts it right.
+
+## The Google calls
+
+`GoogleSheetApi`, on the app's `ApiClient`. **It has never talked to a real
+sheet.** Checked against Google's reference on 2026-12-17, except the guesses
+in `sheet-sync-tests.md`, *What the fake takes on trust*, which also says what
+to change when one is wrong. The choices are *(my call)*.
+
+- **Every write is a `spreadsheets.batchUpdate`.** Only that call can also add
+  rows, and a cell sent as `stringValue` is text even when it starts with `=`.
+- **Each row is written whole.** Its range names no columns, so Google clears
+  every cell the record doesn't fill. A delete or a blanked row keeps no old
+  text, and nothing has to know how wide a tab is.
+- **Each tab's id and row count** come from one small read before the app's
+  first write. A write that fails drops them, and the next one reads them
+  again.
+- **A large write** goes in parts of at most 2 MB, what Google recommends. It
+  rejects 10 MB.
+- **Reads** ask for `UNFORMATTED_VALUE`, so `updatedAt` stays a number. An
+  empty cell is null, never `""`: a whole-sutta bookmark is found by
+  `from_entry IS NULL`.
+- **At most 100 ranges a read**, shared by its tabs, so the URL stays short. A
+  tab with more is read in one range, from its first wanted row to its last.
+- **Responses come compressed** with no code of ours: Dart and the browser both
+  ask for it. Google's guide also wants `gzip` in the User-Agent, but it
+  compressed for Dart's own (checked 2026-12-17, on the API's public schema).
+- **On web a 401 can be read**, so an expired token doesn't look like being
+  offline: Google sends it with CORS headers (checked 2026-12-17).
+- **`_meta` holds one setting a row**, its name in column A and its value in B.
+  The layout version is the row named `layout`. Without it the pass fails.
+- **A row whose `updatedAt` isn't a whole number** counts as the oldest. It
+  keeps its place, and a device that holds the record writes over it.
+- **The header, sorted into the data by hand,** is no record, so a new record
+  may take its row.
+- **Errors:**
+
+  | Google says | The sync |
+  |---|---|
+  | 401 | Asks for a new token and tries once more. Refused again: *reconnect* |
+  | 403, storage quota | *Free Drive space* |
+  | 403, `PERMISSION_DENIED` | *Reconnect* |
+  | Anything else, 429 included | Fails the pass, and the scheduler retries |
 
 ## When the sheet's layout changes
 
@@ -434,61 +479,31 @@ Measured 2026-12-13, with 12-character ids and compressed responses:
 
 ## Left to the builder
 
-The pass, the scheduler and the study space's store behind `SyncStore`
-(`NotesSyncStore`) are built. The Google calls behind `SheetApi` are not. Each
-trap below has a test waiting in `sheet-sync-tests.md`.
+**Sign-in**
 
-**Reading**
+- Hand `GoogleSheetApi` its token function. When it gets a `rejected` token,
+  drop that one (`clearAuthorizationToken`) and ask for a new one. On web that
+  needs a tap: throw `SyncNeedsPerson(PersonStep.reconnect)`, never a loop of
+  prompts.
+- Access revoked in the Google account: keep what is unsent. Reconnecting finds
+  the same sheet.
+- On Android, set the Web client's id as the server client id (ADR-003).
+- Connecting and disconnecting Google.
 
-- Read with `UNFORMATTED_VALUE`, so `updatedAt` stays a whole number.
-- Quote tab names in ranges (`'_items'!A:C`), and repeat `ranges=` once per
-  range in `values:batchGet` (checked 2026-12-13).
-- Google drops empty rows and cells at the end of a range, and leaves out
-  `values` for an empty range. The index lists every tab asked for, an empty
-  one as an empty list.
-- Read an empty cell inside a row as null, never `""`: a write sends null as
-  `""`, and a whole-sutta bookmark is found by `from_entry IS NULL`.
-- Fetch changed rows in as few ranges as possible. When many changed, fetch
-  the whole tab: a long list of ranges makes too long a URL.
-- Ask Google for compressed responses.
+**Making the sheet**
 
-**Writing**
+- Write `_meta`'s `layout` row and each data tab's header.
+- `updateSheetProperties` needs a `fields` value, or Google rejects it (checked
+  2026-12-13).
+- Over the limit, Drive answers 403 `userRateLimitExceeded`, not 429.
+- Put a header back that a hand sort moved into the data (*The Google calls*).
 
-- Write with `valueInputOption=RAW`, so text that starts with `=` is never read
-  as a formula (ADR-003).
-- A write leaves the cells it doesn't cover. Write every column of a row, an
-  empty cell as `""`, so a blanked row or a delete keeps no old text.
-- Writing past a tab's last row fails, and a new tab has 1,000 rows. Add rows
-  in the same request (`appendDimension`).
-- In `batchUpdate`, `updateCells` and `updateSheetProperties` need a `fields`
-  value, or Google rejects them (checked 2026-12-13).
-- Keep a request under about 2 MB; Google rejects 10 MB. Split a large write,
-  such as a first connect, into parts.
-- A cell holds at most 50,000 characters, and one too long fails its whole
-  request. The feature keeps its text below that.
-
-**Errors**
-
-- A request over Google's limit (Sheets 429, Drive 403
-  `userRateLimitExceeded`) fails the pass, and the scheduler's retries take
-  over (*When it runs*).
-- On a 401, drop the token (`clearAuthorizationToken`), ask for a new one, and
-  retry once. On web a new token needs a tap: show *Reconnect* in the sync
-  line, never a loop of prompts.
-- With the person's Drive storage full, Google blocks edits to their sheets.
-  Say so in the sync line; the edits wait on the device.
-- Access revoked in the Google account: stop, and keep what is unsent.
-  Reconnecting finds the same sheet.
-- These three throw `SyncNeedsPerson` (`sheet_api.dart`), so the scheduler
-  stops at once: a web token that needs a tap, Drive full, access revoked.
-  Give it the reason first: the sync line shows *Reconnect* for a token or
-  revoked access and says when Drive is full, and today nothing says which.
+**A cell holds at most 50,000 characters**, and one too long fails its whole
+request. The feature keeps its text below that. Bookmarks do; notes must.
 
 **The device**
 
-- On Android, set the Web client's id as the server client id (ADR-003).
 - Check that desktop and web report *resume* when the window comes back to the
   front. If not, sync on window focus.
 - A sync started on going to the background may be cut off. That is safe: the
   next one sends what it didn't.
-- Connecting and disconnecting Google.

@@ -1,20 +1,29 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:the_wisdom_project/data/database/notes/notes_database.dart';
 import 'package:the_wisdom_project/data/database/notes/notes_sync_store.dart';
 import 'package:the_wisdom_project/data/database/notes/notes_tables.dart';
+import 'package:the_wisdom_project/data/datasources/api_client.dart';
+import 'package:the_wisdom_project/data/sync/google_sheet_api.dart';
+import 'package:the_wisdom_project/data/sync/sheet_api.dart';
 import 'package:the_wisdom_project/data/sync/sheet_sync.dart';
 import 'package:the_wisdom_project/data/sync/sync_record.dart';
 import 'package:the_wisdom_project/data/sync/sync_store.dart';
 
+import 'fake_google.dart';
 import 'fake_sheet.dart';
 import 'memory_sync_store.dart';
 
 // Fixed steps through what the random runs can't pin down: what one pass
 // sends, and what it does when the sheet isn't what it expects. Run on the
-// tests' own database and on the study space's `notes.db`.
+// tests' own database and on the study space's `notes.db`, each with a sheet in
+// memory and with the fake Google behind the real `GoogleSheetApi`.
 
 const _tab = '_bookmarks';
 
@@ -33,8 +42,81 @@ void main() {
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
   tearDownAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = false);
 
-  group('in memory:', () => _steps(_openInMemory));
-  group('on notes.db:', () => _steps(_openNotesDb));
+  for (final (database, open) in [
+    ('in memory', _openInMemory),
+    ('on notes.db', _openNotesDb),
+  ]) {
+    group('$database:', () => _steps(open, FakeSheet.new));
+    group('$database, over Google:', () => _steps(open, _GoogleSheet.new));
+  }
+}
+
+/// The fake Google, with each request held until a step lands it.
+class _GoogleSheet implements TestSheet {
+  _GoogleSheet(Iterable<String> tabs) : _google = FakeGoogle(tabs);
+
+  final FakeGoogle _google;
+
+  @override
+  final pending = <PendingRequest>[];
+
+  @override
+  final sent = <String>[];
+
+  @override
+  set layout(int version) => _google.layout = version;
+
+  @override
+  SheetApi clientFor(String device) => GoogleSheetApi(
+    spreadsheetId: 'sheet',
+    token: ({rejected}) async => 'token-1',
+    client: MockClient((request) {
+      final kind = FakeGoogle.kindOf(request);
+      // The tabs' ids don't change here, so it doesn't matter when they're
+      // read.
+      if (kind == 'tabs') return Future.value(_google.answer(request));
+      final done = Completer<Object?>();
+      sent.add(kind);
+      pending.add(PendingRequest(device, (_) => _google.answer(request), done));
+      return done.future.then((response) => response as http.Response);
+    }),
+  );
+
+  @override
+  SheetRows get rows => {
+    for (final MapEntry(key: title, value: tab) in _google.tabs.entries)
+      if (title != '_meta') title: _records(tab.rows),
+  };
+
+  /// The records under the header, up to the last one.
+  static List<SyncRecord?> _records(List<List<Object?>> grid) {
+    final end = grid.lastIndexWhere((row) => row.nonNulls.isNotEmpty) + 1;
+    return [
+      for (final row in grid.take(end).skip(1))
+        if (row.nonNulls.isEmpty)
+          null
+        else
+          SyncRecord(
+            id: row[0]! as String,
+            version: SyncVersion((row[1]! as num).toInt(), row[2]! as String),
+            deleted: row[3] == true,
+            cells: row.sublist(4),
+          ),
+    ];
+  }
+
+  @override
+  Map<String, List<List<Object?>>> snapshot() => {
+    for (final MapEntry(key: title, value: tab) in _google.tabs.entries)
+      title: [...tab.rows],
+  };
+
+  @override
+  void restore(Map<String, List<List<Object?>>> snapshot) {
+    for (final MapEntry(key: title, value: rows) in snapshot.entries) {
+      _google.tabs[title]!.rows = [...rows];
+    }
+  }
 }
 
 /// A device's database, and the edit a tap in the app makes to it.
@@ -81,10 +163,13 @@ _Database _openNotesDb() {
   );
 }
 
-void _steps(_Database Function() open) {
+void _steps(
+  _Database Function() open,
+  TestSheet Function(Iterable<String> tabs) newSheet,
+) {
   test('a new record costs the index and a write; then the index alone', () {
     fakeAsync((async) {
-      final sheet = FakeSheet([_tab]);
+      final sheet = newSheet([_tab]);
       final phone = _Device(async, open(), 'phone', sheet)..edit('h1');
 
       expect(_syncNow(phone, sheet, async), SyncOutcome.done);
@@ -99,7 +184,7 @@ void _steps(_Database Function() open) {
 
   test('a fresh install fetches what the sheet holds and writes nothing', () {
     fakeAsync((async) {
-      final sheet = FakeSheet([_tab]);
+      final sheet = newSheet([_tab]);
       final phone = _Device(async, open(), 'phone', sheet)
         ..edit('h1')
         ..edit('h2');
@@ -118,7 +203,7 @@ void _steps(_Database Function() open) {
 
   test('a tab the index lacks stops the pass before it writes', () {
     fakeAsync((async) {
-      final sheet = FakeSheet([_tab]);
+      final sheet = newSheet([_tab]);
       final phone = _Device(
         async,
         open(),
@@ -130,7 +215,8 @@ void _steps(_Database Function() open) {
       final run = _start(phone, async);
       _landAll(sheet, async);
 
-      expect(run.error, isA<StateError>());
+      // The sync's own check, or Google refusing the range.
+      expect(run.error, anyOf(isA<StateError>(), isA<ApiStatusException>()));
       expect(sheet.sent, ['index']);
       expect(phone.hasUnsent, isTrue);
     });
@@ -138,7 +224,7 @@ void _steps(_Database Function() open) {
 
   test('a sheet from a newer app is left alone, and the edits wait', () {
     fakeAsync((async) {
-      final sheet = FakeSheet([_tab])..layout = 2;
+      final sheet = newSheet([_tab])..layout = 2;
       final phone = _Device(async, open(), 'phone', sheet)..edit('h1');
 
       expect(_syncNow(phone, sheet, async), SyncOutcome.newerLayout);
@@ -150,7 +236,7 @@ void _steps(_Database Function() open) {
 
   test('a sync asked for during a pass sends the edit made meanwhile', () {
     fakeAsync((async) {
-      final sheet = FakeSheet([_tab]);
+      final sheet = newSheet([_tab]);
       final phone = _Device(async, open(), 'phone', sheet)..edit('h1');
 
       final first = _start(phone, async);
@@ -169,7 +255,7 @@ void _steps(_Database Function() open) {
 
   test('an edit made while its write is in flight stays unsent', () {
     fakeAsync((async) {
-      final sheet = FakeSheet([_tab]);
+      final sheet = newSheet([_tab]);
       final phone = _Device(async, open(), 'phone', sheet)..edit('h1');
 
       _start(phone, async);
@@ -183,7 +269,7 @@ void _steps(_Database Function() open) {
 
   test('a version restored from the sheet\'s history is written over', () {
     fakeAsync((async) {
-      final sheet = FakeSheet([_tab]);
+      final sheet = newSheet([_tab]);
       final phone = _Device(async, open(), 'phone', sheet)..edit('h1');
       _syncNow(phone, sheet, async);
       final before = sheet.snapshot();
@@ -203,7 +289,7 @@ void _steps(_Database Function() open) {
 
   test('two devices that first connect at once both end up whole', () {
     fakeAsync((async) {
-      final sheet = FakeSheet([_tab]);
+      final sheet = newSheet([_tab]);
       final phone = _Device(async, open(), 'phone', sheet);
       final laptop = _Device(async, open(), 'laptop', sheet);
       for (var i = 0; i < 200; i++) {
@@ -243,7 +329,7 @@ class _Device {
     this._async,
     this._database,
     this.name,
-    FakeSheet sheet, {
+    TestSheet sheet, {
     List<String> tabs = const [_tab],
   }) {
     sync = SheetSync(
@@ -307,7 +393,7 @@ _Run _start(_Device device, FakeAsync async) {
   return run;
 }
 
-SyncOutcome? _syncNow(_Device device, FakeSheet sheet, FakeAsync async) {
+SyncOutcome? _syncNow(_Device device, TestSheet sheet, FakeAsync async) {
   final run = _start(device, async);
   _landAll(sheet, async);
   if (run.error case final error?) throw error;
@@ -315,7 +401,7 @@ SyncOutcome? _syncNow(_Device device, FakeSheet sheet, FakeAsync async) {
 }
 
 /// Lands every request in the order sent, and the ones they lead to.
-void _landAll(FakeSheet sheet, FakeAsync async) {
+void _landAll(TestSheet sheet, FakeAsync async) {
   while (sheet.pending.isNotEmpty) {
     sheet.pending.removeAt(0).land();
     async.flushMicrotasks();
@@ -323,7 +409,7 @@ void _landAll(FakeSheet sheet, FakeAsync async) {
 }
 
 /// Lands the first request [device] has in flight.
-void _land(FakeSheet sheet, FakeAsync async, String device) {
+void _land(TestSheet sheet, FakeAsync async, String device) {
   final request = sheet.pending.firstWhere((r) => r.device == device);
   sheet.pending.remove(request);
   request.land();

@@ -264,7 +264,7 @@ void main() {
 
     test('stops at once when only the person can fix it', () {
       _run((app) {
-        app.error = const SyncNeedsPerson();
+        app.error = const SyncNeedsPerson(PersonStep.reconnect);
         app.scheduler.requestSync();
         app.until(_day);
         expect(app.starts, [_zero]);

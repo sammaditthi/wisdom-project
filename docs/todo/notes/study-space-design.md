@@ -2,8 +2,8 @@
 
 Started 2026-11-15 as the sync design. Rewritten 2026-11-17 to cover the whole
 study space. The sync moved to its own doc, `sheet-sync-design.md`, on
-2026-12-14. Built so far: the sync pass, and the parts of phase 1 that need no
-Google (*Handover*).
+2026-12-14. Built so far: the sync, and the parts of phase 1 that need no
+Google account (*Handover*).
 
 **Status: draft.** The user's decisions are under *Decided* (Part 2).
 Everything else is proposed. Calls made without the user are marked
@@ -478,9 +478,8 @@ The sync's: `sheet-sync-design.md`, *Left to the builder*.
 
 ## Handover
 
-**2026-12-14 — phase 1's parts that need no Google are built**, on
-`feat/study-space`. Tested since 2026-12-16 (`sheet-sync-tests.md`, *What is
-covered*).
+**2026-12-17 — phase 1's parts that need no Google account are built**, on
+`feat/study-space`, and tested (`sheet-sync-tests.md`, *What is covered*).
 
 - **The flag:** `kEnableStudySpace` (`lib/core/constants/feature_flags.dart`),
   on in the macOS app and the web dev deploy (`ENABLE_STUDY_SPACE` in
@@ -498,9 +497,11 @@ covered*).
   (`lib/core/constants/canon_version.dart`), written by the canon sync.
 - **The scheduler:** `lib/data/sync/sync_scheduler.dart`, with its fixed
   retries and stop (`sheet-sync-design.md`, *When it runs*). Nothing creates it
-  yet: it needs a `SheetApi`, which throws `SyncNeedsPerson` for a failure only
-  the person can fix. It doesn't say which failure yet (`sheet-sync-design.md`,
-  *Left to the builder*).
+  yet.
+- **The Google calls:** `lib/data/sync/google_sheet_api.dart`
+  (`sheet-sync-design.md`, *The Google calls*), tested against a fake Google
+  only. Nothing creates it yet: it needs a spreadsheet's id and a token
+  function. `SyncNeedsPerson.step` says what the sync line must ask.
 
 **Next:**
 
@@ -515,8 +516,12 @@ covered*).
 - The Google Cloud project in the Ops account, then the Web and Desktop OAuth
   client ids. The Desktop client's secret stays in the password manager, never
   in chat. Then spike S2 with `spikes/sheet_sync_spike/` in the prestudy
-  folder, and after it the real `SheetApi`, sign-in, and the providers that
-  wire `SheetSync`, the scheduler and the app's lifecycle together.
+  folder, and after it sign-in, finding or making the sheet, and the providers
+  that wire `SheetSync`, the scheduler and the app's lifecycle together.
 - The calls marked *(my call)* in this doc and in `sheet-sync-design.md`.
+
+**Before the flag comes off:** check our guesses about Google against a real
+sheet, as soon as sign-in works. The list, and what to change when one is
+wrong: `sheet-sync-tests.md`, *What the fake takes on trust*.
 
 **Tests:** what is left is in `sheet-sync-tests.md`, *Left to test*.

@@ -125,6 +125,6 @@ class NotesDatabase extends GeneratedDatabase {
 
 /// This tab runs an older app than the one that last changed `notes.db`'s
 /// tables. It must reload before it can save or sync.
-class OldTabException implements SyncNeedsPerson {
-  const OldTabException();
+class OldTabException extends SyncNeedsPerson {
+  const OldTabException() : super(PersonStep.reloadTab);
 }

@@ -41,7 +41,8 @@ scenarios:
 - all of it at once
 
 `sheet_sync_test.dart`, fixed steps, on the tests' own database and on
-`notes.db`:
+`notes.db`, each with the sheet in memory and with the real `GoogleSheetApi`
+over the fake Google:
 
 - a new record costs the index and a write; an idle sync the index alone
 - a fresh install fetches what the sheet holds and writes nothing
@@ -63,6 +64,10 @@ edit's 5 seconds, and what follows a failure (W6):
 - a newer layout stops the automatic syncs; *Sync now* still tries, and a
   success brings them back
 
+`google_sheet_api_test.dart`, the Google calls over HTTP, against the fake
+Google: R1 to R6, R8, R9, R15, R17, R20, and the errors of R10, R11 and R19. It
+runs on the web too: add `--platform chrome`. Passed there on 2026-12-17.
+
 `device_id_native_test.dart`: the id sits in the cache folder alone, outside
 every backup, and a device without it gets a new one (C4). Not the web's, in
 `localStorage`.
@@ -76,7 +81,39 @@ place across devices, a run of paragraphs refused, and a removed bookmark
 blanked, then revived under the same id.
 
 The fakes: `fake_sheet.dart`, the sheet, which holds each request until the
-test lands it; `memory_sync_store.dart`, a device's database.
+test lands it; `fake_google.dart`, a spreadsheet behind the Sheets API, which
+rejects what Google rejects; `memory_sync_store.dart`, a device's database.
+
+### What the fake takes on trust
+
+The fake Google repeats what we believe, so its tests pass even where the real
+one differs. **Check every guess below against a real sheet, before the study
+space's flag comes off.** It can start once sign-in works.
+
+Each time real Google answers:
+
+1. **The guess was wrong:** make `fake_google.dart` answer as Google did, and
+   see a test fail. Then fix `google_sheet_api.dart`, and correct *The Google
+   calls* in `sheet-sync-design.md`.
+2. **Right or wrong, take its row out of this table.** The check is done when
+   only the full Drive is left: it is hard to bring about, and a wrong guess
+   there costs only the message. *(my call)*
+
+The app logs every refusal with Google's full answer, under the name
+`GoogleSheetApi`. Copy the real answer from there into the fake.
+
+| The guess | If it is wrong | In `google_sheet_api.dart` |
+|---|---|---|
+| **Check first.** Blank rows above a record come back as empty rows. The reference only says that those at the end are left out | Row numbers are off, and a write lands on another record's row | `_entriesOf`, `readRows` |
+| **Check first.** A read that names a missing tab is a 400 | A renamed tab counts as empty, and the next write may cover its rows | `_read` |
+| The `fields` text that asks for the tabs' ids and row counts is valid. The fake ignores it | No write ever goes through | `_readGrids` |
+| `stringValue` is kept as sent: a leading `=`, `+` or `'`, and CRLF. The reference has a separate `formulaValue`, but doesn't spell this out | Text changes, or becomes a formula | `_rowData` |
+| A large number comes as `1765432101234` or `1.765E12`. Both are read | As text, it counts as the oldest, and every sync writes the row again | `_cell`, `_keyOf` |
+| A write or a read past a tab's last row is a 400 | A write that Google drops without an error counts as sent until the next sync | `_partsOf`, `write` |
+| Google takes a URL of 8,192 characters. Ours stay under 6,000, a length it took on 2026-12-17 | Fetching many scattered rows fails | `_maxRanges` |
+| Access revoked is a 401, or a 403 `PERMISSION_DENIED` | The sync retries, then stops, and never says *reconnect* | `_stepFor` |
+| Only lost access gives that 403. A project without the Sheets API turned on may send the same: a read with no account did (2026-12-17) | It asks to reconnect, and reconnecting doesn't help | `_stepFor` |
+| A full Drive is a 403 that names the storage quota, as in the Drive API. The Sheets API's answer isn't documented | The sync retries, then stops, and never says that Drive is full | `_stepFor` |
 
 ## Left to test
 
@@ -85,30 +122,19 @@ Most of it needs code that isn't built yet. The web's device id
 
 ### The Google calls (`SheetApi`)
 
-Against recorded responses, or a test sheet in the dev account.
+Most need sign-in, or the sheet to be found or made.
 
 | Id | Case | Expected |
 |---|---|---|
-| R1 | An index with blank rows at the top, short rows, the header | Exact row numbers |
-| R2 | `updatedAt` 1765432101234; ids and writers like `0123`, `TRUE`, `1e5` | The same values back, native and web |
-| R3 | `deleted` as a boolean; `TRUE` or `true` typed by hand | Read as deleted |
-| R4 | A row holding a long note deleted, or blanked as a duplicate | Every cell empty, no old text |
-| R5 | A new record past the tab's last row | Rows added and the record written, in one request |
-| R6 | A first connect with 2,000 highlights and long Sinhala notes | Parts of 2 MB or less |
 | R7 | One cell over 50,000 characters | The rest still syncs; the person is told which |
-| R8 | 1,500 scattered rows to fetch | No over-long URL: ranges merged, or the whole tab |
-| R9 | 429 on a write | The pass fails; the scheduler's retries start it over (W6) |
-| R10 | 401 mid-pass; web after an hour | Native renews once; web shows Reconnect, no loop |
-| R11 | Access revoked in the Google account | Stops, keeps what is unsent; reconnecting finds the same sheet |
+| R10 | Web after an hour, with the real sign-in | Shows Reconnect, no loop |
+| R11 | Access revoked in the Google account | Keeps what is unsent; reconnecting finds the same sheet |
 | R12 | Another platform's build connects (spike S2) | Finds the sheet, or the Picker; never a silent second sheet |
 | R13 | Two devices connect in the same minute, no sheet yet | One sheet in the end |
 | R14 | The sheet trashed, then deleted for good | The person is told; one new sheet, not one per device |
-| R15 | A data tab renamed; the header sorted into the data; text in `updatedAt` | No crash, no mass overwrite |
-| R16 | `created` and `since` written RAW | Real dates; grouping by month works |
-| R17 | Text with ZWJ, emoji, CRLF, a leading `=`, `+` or `'` | The same text back |
+| R16 | `created` and `since` written as sheet dates | Real dates; grouping by month works |
 | R18 | Another Google account, with data on the device | Asks before sending it into the other sheet |
-| R19 | Drive storage full; the sheet copied or renamed | A clear message; keeps the tagged original |
-| R20 | A blank cell inside a row, such as a whole-sutta bookmark's `from` | Read back as null, never `""` |
+| R19 | The sheet copied or renamed | Keeps the tagged original |
 
 ### The scheduler and the sync line
 
