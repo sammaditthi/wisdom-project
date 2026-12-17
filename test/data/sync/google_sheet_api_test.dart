@@ -160,7 +160,6 @@ void main() {
 
       final got = await api.readRows({_tab: wanted, '_notes': notes});
 
-      // However many tabs have rows to fetch.
       final url = google.requests.single.url;
       expect(url.queryParametersAll['ranges']!.length, lessThanOrEqualTo(100));
       expect(url.toString().length, lessThan(6000));
@@ -168,6 +167,26 @@ void main() {
       expect(got[_tab]![2998]!.id, 'r2998');
       expect(got['_notes']!.keys.toSet(), notes);
       expect(got['_notes']![3]!.id, 'n');
+    });
+
+    test('R8: tabs share the limit on ranges', () async {
+      // Under the limit for either tab, over it for both.
+      final wanted = {for (var i = 0; i < 60; i++) i * 2};
+      for (final tab in [_tab, '_notes']) {
+        for (final row in wanted) {
+          google.tabs[tab]!.rows[row + 1] = ['$tab$row', _at, 'phone'];
+        }
+      }
+
+      final got = await api.readRows({_tab: wanted, '_notes': wanted});
+
+      final url = google.requests.single.url;
+      expect(url.queryParametersAll['ranges']!.length, lessThanOrEqualTo(100));
+      for (final tab in [_tab, '_notes']) {
+        expect(got[tab]!.map((row, r) => MapEntry(row, r?.id)), {
+          for (final row in wanted) row: '$tab$row',
+        });
+      }
     });
   });
 
