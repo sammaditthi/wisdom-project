@@ -1,11 +1,12 @@
 /// One data tab's table in `notes.db`: the sync's columns, `unsent`, then the
-/// record's own columns in the order they sit on the sheet. Rules:
-/// `docs/todo/notes/sheet-sync-design.md`, *What each side keeps*.
+/// record's own. Rules: `docs/todo/notes/sheet-sync-design.md`, *What each side
+/// keeps*.
 final class NotesTable {
   const NotesTable({
     required this.name,
     required this.tab,
     required this.columns,
+    required this.sheetColumns,
     this.indexes = const [],
   });
 
@@ -16,6 +17,11 @@ final class NotesTable {
 
   /// The record's own columns, `(name, SQL type)`, after the sync's four.
   final List<(String, String)> columns;
+
+  /// The data tab's columns after the sync's four, in the sheet's order: the
+  /// heading there, and the one of [columns] it holds. Null is a column written
+  /// for people and never read back. A new column goes last.
+  final List<(String, String?)> sheetColumns;
 
   /// `CREATE INDEX IF NOT EXISTS` statements.
   final List<String> indexes;
@@ -56,10 +62,30 @@ const bookmarksTable = NotesTable(
     ('words', 'TEXT'),
     ('canon', 'TEXT'),
   ],
+  sheetColumns: [
+    ('created', 'created'),
+    ('nodeKey', 'node_key'),
+    ('from', 'from_entry'),
+    ('lang', 'lang'),
+    ('words', 'words'),
+    ('canon', 'canon'),
+    ('date', null),
+    ('sutta', null),
+    ('path', null),
+    ('link', null),
+    ('tipitaka.lk', null),
+  ],
   indexes: [
     'CREATE INDEX IF NOT EXISTS bookmarks_node_key ON bookmarks (node_key)',
   ],
 );
+
+/// The time a `created` cell holds, in milliseconds. Null when it was changed by
+/// hand to text, or to a number past what [DateTime] takes, which would throw.
+DateTime? storedTime(Object? cell) =>
+    cell is int && cell.abs() <= 8640000000000000
+    ? DateTime.fromMillisecondsSinceEpoch(cell)
+    : null;
 
 /// Every table in `notes.db`, in schema version 1.
 const notesTables = [bookmarksTable];

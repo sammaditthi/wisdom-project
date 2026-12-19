@@ -179,6 +179,18 @@ void main() {
 
       expect((await phone.bookmarks()).map((b) => b.id), ['dn-1-1']);
     });
+
+    test('a created too big to be a date doesn\'t hide the others', () async {
+      await phone.receive('dn-1-1', [1000, 'dn-1-1']);
+      await phone.receive('dn-1-2', [10000000000000000, 'dn-1-2']);
+
+      final created = {
+        for (final b in await phone.bookmarks())
+          b.id: b.created.millisecondsSinceEpoch,
+      };
+
+      expect(created, {'dn-1-1': 1000, 'dn-1-2': 0});
+    });
   });
 
   group('across devices', () {

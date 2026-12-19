@@ -7,15 +7,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:the_wisdom_project/data/database/notes/notes_database.dart';
+import 'package:the_wisdom_project/data/database/notes/notes_sheet_api.dart';
 import 'package:the_wisdom_project/data/database/notes/notes_sync_store.dart';
 import 'package:the_wisdom_project/data/database/notes/notes_tables.dart';
 import 'package:the_wisdom_project/data/datasources/api_client.dart';
+import 'package:the_wisdom_project/data/repositories/navigation_tree_repository_impl.dart';
 import 'package:the_wisdom_project/data/sync/google_sheet_api.dart';
 import 'package:the_wisdom_project/data/sync/sheet_api.dart';
 import 'package:the_wisdom_project/data/sync/sheet_sync.dart';
 import 'package:the_wisdom_project/data/sync/sync_record.dart';
 import 'package:the_wisdom_project/data/sync/sync_store.dart';
 
+import '../../helpers/real_tree.dart';
 import 'fake_google.dart';
 import 'fake_sheet.dart';
 import 'memory_sync_store.dart';
@@ -23,7 +26,8 @@ import 'memory_sync_store.dart';
 // Fixed steps through what the random runs can't pin down: what one pass
 // sends, and what it does when the sheet isn't what it expects. Run on the
 // tests' own database and on the study space's `notes.db`, each with a sheet in
-// memory and with the fake Google behind the real `GoogleSheetApi`.
+// memory and with the fake Google behind the real `GoogleSheetApi`. `notes.db`
+// reaches Google through `NotesSheetApi`, as the app will.
 
 const _tab = '_bookmarks';
 
@@ -42,12 +46,12 @@ void main() {
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
   tearDownAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = false);
 
-  for (final (database, open) in [
-    ('in memory', _openInMemory),
-    ('on notes.db', _openNotesDb),
+  for (final (database, open, google) in [
+    ('in memory', _openInMemory, _GoogleSheet.new),
+    ('on notes.db', _openNotesDb, _NotesGoogleSheet.new),
   ]) {
     group('$database:', () => _steps(open, FakeSheet.new));
-    group('$database, over Google:', () => _steps(open, _GoogleSheet.new));
+    group('$database, over Google:', () => _steps(open, google));
   }
 }
 
@@ -117,6 +121,19 @@ class _GoogleSheet implements TestSheet {
       _google.tabs[title]!.rows = [...rows];
     }
   }
+}
+
+/// The same, with the columns for people that a `notes.db` row gets.
+class _NotesGoogleSheet extends _GoogleSheet {
+  _NotesGoogleSheet(super.tabs);
+
+  @override
+  SheetApi clientFor(String device) => NotesSheetApi(
+    super.clientFor(device),
+    notesTables,
+    tree: NavigationTreeRepositoryImpl(RealTree()),
+    linkBaseUrl: 'https://sammaditthi.net',
+  );
 }
 
 /// A device's database, and the edit a tap in the app makes to it.

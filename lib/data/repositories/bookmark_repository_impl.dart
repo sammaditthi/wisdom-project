@@ -130,7 +130,6 @@ class BookmarkRepositoryImpl implements BookmarkRepository {
     if (nodeKey is! String || nodeKey.isEmpty) return null;
     final from = data['from_entry'];
     final language = data['lang'];
-    final created = data['created'];
     final words = data['words'];
     final canon = data['canon'];
     return Bookmark(
@@ -141,9 +140,8 @@ class BookmarkRepositoryImpl implements BookmarkRepository {
         language: language is String ? ContentLanguage.fromIso(language) : null,
         words: words is String ? words : null,
       ),
-      created: DateTime.fromMillisecondsSinceEpoch(
-        created is int ? created : 0,
-      ),
+      created:
+          storedTime(data['created']) ?? DateTime.fromMillisecondsSinceEpoch(0),
       canon: canon is String ? canon : '',
     );
   }

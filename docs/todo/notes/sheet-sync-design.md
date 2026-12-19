@@ -492,7 +492,13 @@ to change when one is wrong. The choices are *(my call)*.
 
 **Making the sheet**
 
-- Write `_meta`'s `layout` row and each data tab's header.
+- Write `_meta`'s `layout` row and each data tab's header: the sync's four
+  columns, then the feature's own list (`NotesTable.sheetColumns`).
+- Give each data tab at least that many columns. `FakeGoogle` doesn't check a
+  write past the last one.
+- Format each `date` column as a date. Until then it shows as a number, such as
+  `46343.75`. On a real sheet, check that rows the sync adds later
+  (`appendDimension`) keep that format.
 - `updateSheetProperties` needs a `fields` value, or Google rejects it (checked
   2026-12-13).
 - Over the limit, Drive answers 403 `userRateLimitExceeded`, not 429.

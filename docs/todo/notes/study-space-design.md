@@ -124,14 +124,14 @@ Highlights            118          14
 Notes                  23           3
 Bookmarks              31           2
 
-Read by book:  දික් සඟිය 9 · මැදුම් සඟිය 21 · සංයුත්ත නිකාය 12
+Read by book:  දීඝනිකාය 9 · මජ්ඣිමනිකාය 21 · සංයුත්තනිකායො 12
 ```
 
 The Highlights tab, roughly:
 
 | Date | Sutta | Book | Words | Links |
 |---|---|---|---|---|
-| 2026-11-17 | බ්‍රහ්මජාල සූත්‍රය | දික් සඟිය | එවං මෙ සුතං… | sammaditthi.net · tipitaka.lk |
+| 2026-11-17 | බ්රහ්මජාලසුත්තං | දීඝනිකාය | එවං මෙ සුතං… | sammaditthi.net · tipitaka.lk |
 
 ## Phases
 
@@ -199,6 +199,23 @@ By the user, 2026-12-14:
   text*).
 - **"Use first, connect later" stays, with nothing built for a device that
   never connects.** Connecting Google is what keeps the data.
+
+By the user, 2026-12-17 (*Data columns*):
+
+- **`created` stays a number the app reads back, and people get a `date`
+  column** in local time that is never read back. A sheet's dates have no time
+  zone, so one that is read back would shift between devices in different
+  zones. Dropped: one date column in UTC, which shows a bookmark made before
+  5:30 am in Colombo on the day before.
+- **The sheet's names are always Pali**, whatever the app's settings, so it
+  stays in one language. Every node has a Pali name, while some have no Sinhala
+  one. A Roman column can be added on the right once the app has Roman Pali,
+  made from the same names. Rows already saved need writing again to get it.
+- **Names are in plain letters**, not joined as the app draws them. Joined ones
+  hide characters, so a name typed into the sheet's search may not match.
+- **No `book` column.** `path` holds the book.
+- **If the tree can't load, the sync fails and tries again.** A blank name or a
+  wrong link would stay until the record is next edited.
 
 ## `notes.db`
 
@@ -304,27 +321,35 @@ Every data tab starts with the sync's four columns,
 
 | Tab | The record | For people (written, never read back) |
 |---|---|---|
-| `_bookmarks` | `created`, the place without `to` | `sutta`, `path`, `book`, `link`, `tipitaka.lk` |
-| `_reading` | `nodeKey`, `status` (`read` or `later`), `since`, `canon` | `sutta`, `path`, `book`, `link`, `tipitaka.lk` |
-| `_highlights` | `created`, the place | `sutta`, `path`, `book`, `link`, `tipitaka.lk` |
-| `_notes` | `created`, `body`, `labels` (one per line), `canon` | `title`, `suttas` (one per line), `links` |
+| `_bookmarks` (built) | `created`, the place without `to` | `date`, `sutta`, `path`, `link`, `tipitaka.lk` |
+| `_reading` | `nodeKey`, `status` (`read` or `later`), `since`, `canon` | `date`, `sutta`, `path`, `link`, `tipitaka.lk` |
+| `_highlights` | `created`, the place | `date`, `sutta`, `path`, `link`, `tipitaka.lk` |
+| `_notes` | `created`, `body`, `labels` (one per line), `canon` | `date`, `title`, `suttas` (one per line), `links` |
 
-- **Dates people read** (`created`, `since`) are real sheet dates, so formulas
-  can group them by month.
-- **`book`** is the nikāya or book the sutta belongs to, for "read by book".
-  **`path`** is the tree path above the sutta.
+- **`date`** is `created`, or `since`, as a sheet date on the clock of the
+  device that wrote the row, so formulas can group by month. `created` and
+  `since` are milliseconds.
+- **`sutta`** is the Pali name in plain letters, as `tree.json` has it.
+  **`path`** is the names above it, from the piṭaka down, joined by
+  ` › `. "Read by book" takes the book from `path`: its second name or, when it
+  has only one, `sutta` itself.
+- **A sutta the app doesn't know** (a key from a newer canon) has blank names
+  and links. **A delete** has every column blank after the sync's four.
 - **The readable tabs** are `QUERY` or `FILTER` formulas over these columns
   that skip blank and deleted rows.
 - **`notes.db` keeps only the record.** The people columns are worked out when
-  a row is written to the sheet, and dropped when one is read; dates are kept
-  in milliseconds and turned into sheet dates there. They need the tree, the
-  site plan and the app's language, and only the sheet shows them. *(my call)*
+  a row is written to the sheet, and dropped when one is read. They need the
+  tree and the site plan, and only the sheet shows them. *(my call)* Built:
+  `NotesSheetApi` (`lib/data/database/notes/notes_sheet_api.dart`) wraps the
+  `SheetApi` and does both, so the sync and the Google calls know nothing of
+  them.
 - **A row is read by column name, never by position.** A record column added
   later goes on the right, after the people columns (`sheet-sync-design.md`,
   *When the sheet's layout changes*). Each tab's columns are one list in sheet
-  order: it writes the header row and reads rows back.
-  `NotesSyncStore.putFromSheet` still takes a row's first cells, which holds
-  only while no record column comes after the people columns.
+  order, `NotesTable.sheetColumns`: it places a row's cells, finds them again,
+  and will write the header row.
+- **`NotesSyncStore.putFromSheet` reads by position**, which is safe only behind
+  `NotesSheetApi`: that hands it the cells in the table's own order.
 
 ### Links
 
@@ -502,6 +527,13 @@ The sync's: `sheet-sync-design.md`, *Left to the builder*.
   (`sheet-sync-design.md`, *The Google calls*), tested against a fake Google
   only. Nothing creates it yet: it needs a spreadsheet's id and a token
   function. `SyncNeedsPerson.step` says what the sync line must ask.
+- **A bookmark as a sheet row:** `NotesSheetApi`
+  (`lib/data/database/notes/notes_sheet_api.dart`), around `GoogleSheetApi`
+  (*Data columns*). Nothing creates it yet. Give it
+  `navigationTreeRepositoryProvider` and `linkBaseUrlProvider`. Not
+  `tipitakaLinkUrlBuilderProvider`, which hides a tree that can't load behind
+  a link that may be wrong, nor `sitePlanProvider`, which keeps its first
+  error, so a retry could never work.
 
 **Next:**
 

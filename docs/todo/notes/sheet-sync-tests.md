@@ -42,7 +42,7 @@ scenarios:
 
 `sheet_sync_test.dart`, fixed steps, on the tests' own database and on
 `notes.db`, each with the sheet in memory and with the real `GoogleSheetApi`
-over the fake Google:
+over the fake Google, which `notes.db` reaches through `NotesSheetApi`:
 
 - a new record costs the index and a write; an idle sync the index alone
 - a fresh install fetches what the sheet holds and writes nothing
@@ -75,6 +75,13 @@ every backup, and a device without it gets a new one (C4). Not the web's, in
 `test/data/database/notes/`: an edit stamped later than a version from a clock
 far ahead, a delete that keeps no text, a row from the sheet with its last
 cells left out, and an old web tab that saves and syncs nothing.
+
+`test/data/database/notes/notes_sheet_api_test.dart`, a bookmark's row over the
+fake Google, with the real `tree.json`: the columns for people, both links for
+a sutta, a paragraph and a short sutta that shares a page, a sutta the app
+doesn't know, a delete that leaves no names, a tree that can't load, and a row
+read back by its columns' names. R16's half of it: `date` is the right day and
+hour on the device's own clock.
 
 `test/data/repositories/bookmark_repository_impl_test.dart`: one bookmark per
 place across devices, a run of paragraphs refused, and a removed bookmark
@@ -132,7 +139,7 @@ Most need sign-in, or the sheet to be found or made.
 | R12 | Another platform's build connects (spike S2) | Finds the sheet, or the Picker; never a silent second sheet |
 | R13 | Two devices connect in the same minute, no sheet yet | One sheet in the end |
 | R14 | The sheet trashed, then deleted for good | The person is told; one new sheet, not one per device |
-| R16 | `created` and `since` written as sheet dates | Real dates; grouping by month works |
+| R16 | `date` on a real sheet, once its column is formatted as a date | Shown as a date; grouping by month works |
 | R18 | Another Google account, with data on the device | Asks before sending it into the other sheet |
 | R19 | The sheet copied or renamed | Keeps the tagged original |
 
