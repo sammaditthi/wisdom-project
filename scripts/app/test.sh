@@ -82,8 +82,11 @@ generated_code() {
     fi
 }
 
+# The sheet's `date` test can fail only off UTC, so it runs once more in a
+# fixed zone: on a machine set to UTC it would otherwise prove nothing.
 unit_and_widget() {
-  flutter test
+  flutter test &&
+    TZ=Asia/Colombo flutter test test/data/database/notes/notes_sheet_api_test.dart
 }
 
 shared_tests() {
