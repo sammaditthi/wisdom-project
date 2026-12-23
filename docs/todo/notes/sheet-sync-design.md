@@ -323,11 +323,20 @@ Measured 2026-12-13, with 12-character ids and compressed responses:
 
 ## The Google calls
 
-`GoogleSheetApi`, on the app's `ApiClient`. **It has never talked to a real
-sheet.** Checked against Google's reference on 2026-12-17, except the guesses
-in `sheet-sync-tests.md`, *What the fake takes on trust*, which also says what
-to change when one is wrong. The choices are *(my call)*.
+`GoogleSheetApi`, on the app's `ApiClient`. Checked against Google's reference
+on 2026-12-17. On 2026-12-23 a throwaway script ran it against a real sheet,
+and every answer was what the code expects. The guesses left are about
+refusals: `sheet-sync-tests.md`, *What the fake takes on trust*. The choices are
+*(my call)*.
 
+- **Seen on the real sheet:** a blank row above a record comes back as an empty
+  row, so row numbers hold, even when the header is blank too. A missing or
+  renamed tab is a 400, and so is a read or a write past the last row. A
+  `batchUpdate` with one bad request changes nothing. Text comes back exactly
+  as sent: a leading `=`, `+` or `'`, CRLF, and Pali with its joiners. Once
+  access is removed, calls still work for up to a minute or so, then get a 401.
+  After reconnecting, the app finds the same sheet by its tag and can write to
+  it.
 - **Every write is a `spreadsheets.batchUpdate`.** Only that call can also add
   rows, and a cell sent as `stringValue` is text even when it starts with `=`.
 - **Each row is written whole.** Its range names no columns, so Google clears
@@ -341,8 +350,10 @@ to change when one is wrong. The choices are *(my call)*.
 - **Reads** ask for `UNFORMATTED_VALUE`, so `updatedAt` stays a number. An
   empty cell is null, never `""`: a whole-sutta bookmark is found by
   `from_entry IS NULL`.
-- **At most 100 ranges a read**, shared by its tabs, so the URL stays short. A
-  tab with more is read in one range, from its first wanted row to its last.
+- **At most 100 ranges a read**, shared by its tabs, so the URL stays short:
+  100 rows of `_highlights` make about 4,200 characters, and Google took 16,000
+  (2026-12-23). A tab with more is read in one range, from its first wanted row
+  to its last.
 - **Responses come compressed** with no code of ours: Dart and the browser both
   ask for it. Google's guide also wants `gzip` in the User-Agent, but it
   compressed for Dart's own (checked 2026-12-17, on the API's public schema).
@@ -358,9 +369,10 @@ to change when one is wrong. The choices are *(my call)*.
 
   | Google says | The sync |
   |---|---|
-  | 401 | Asks for a new token and tries once more. Refused again: *reconnect* |
+  | 401, also when access was removed in the Google account | Asks for a new token and tries once more. Refused again: *reconnect* |
   | 403, storage quota | *Free Drive space* |
   | 403, `PERMISSION_DENIED` | *Reconnect* |
+  | 404: no such sheet, or one this app can't open (seen 2026-12-23) | As anything else, for now. It needs its own message (*Still open*, the trashed sheet) |
   | Anything else, 429 included | Fails the pass, and the scheduler retries |
 
 ## When the sheet's layout changes
@@ -377,14 +389,36 @@ to change when one is wrong. The choices are *(my call)*.
 - **Sign-in asks only for `drive.file`.** The app can open only files it
   created, and sees nothing else in the person's Drive. Google rates this scope
   non-sensitive and recommends it.
-- **One sign-in covers every sheet the app makes:** the notes sheet now, the
-  planner's later.
+- **One sign-in covers every sheet this app makes.** For now that is only the
+  notes sheet.
 - **The button says "Connect Google Sheets"**, never "Sign in with Google".
   The app creates no account, and every feature works without Google, so
   Apple's guideline 4.8 (offer Sign in with Apple) doesn't apply (ADR-003).
 - **A device finds a sheet by a tag**, a Drive `appProperties` marker the app
   sets when it makes the sheet, not by its name, which the person may change
-  (ADR-003). Whether another platform's build may see it is spike S2.
+  (ADR-003).
+- **Another platform's build sees that sheet too** (spike S2, passed
+  2026-12-23). The Web client in Chrome made a sheet. The Desktop client on
+  macOS found it by its tag, read it and wrote to it, with `drive.file` only.
+  Both clients were in one Cloud project, on one Google account. The iOS and
+  Android clients aren't checked yet (*Still open*).
+- **The Cloud project is `wisdom-app`**, in the Ops account, for this app only.
+  The consent screen says "Sammaditthi", its audience is External, and the
+  Sheets and Drive APIs are on. While it is in *Testing*, only the test users
+  listed there can connect, and their access ends after 7 days.
+- **One client per platform**, all in that project:
+
+  | Client | Type | For |
+  |---|---|---|
+  | `wisdom-app-web` (made) | Web | The web app. Android also needs its id |
+  | `wisdom-app-desktop` (made) | Desktop | Windows |
+  | `wisdom-app-ios` | iOS | iOS, and macOS with `google_sign_in` |
+  | `wisdom-app-android-debug`, `-release` | Android | One per signing key |
+
+  Google deletes a client unused for six months, so make the others when
+  sign-in needs them, and after the App ID changes
+  (`docs/todo/mobile-release/first-ios-release.md`, **App ID**): the iOS and
+  Android clients are tied to it.
 - **On web, Google's access lasts an hour**, and a new one needs a tap
   (ADR-003).
 - **No server of ours sees the data.** Devices talk to Google directly.
@@ -451,23 +485,19 @@ to change when one is wrong. The choices are *(my call)*.
 
 ## Still open
 
-- **Spike S2:** can one platform's build find a sheet that another platform's
-  build created? Google's docs say access belongs to "your app" without
-  defining it, and reports point both ways (checked 2026-12-13). One shipped
-  app shares its Drive app folder across desktop and mobile clients in a
-  single project (ADR-003).
-  - **The test app is ready:** `spikes/sheet_sync_spike/` in the prestudy
-    folder, with a Web client in Chrome and a Desktop client on macOS, in one
-    project. It needs the Google Cloud project, which the user is setting up.
-  - **Fallback if it fails:** on the first connect from a new platform, the
-    person picks the existing sheet once in the Google Picker, which grants
-    that build access (ADR-003).
+- **The iOS and Android clients:** do they find a sheet another client made, as
+  the Web and Desktop ones do (*Sign-in and privacy*)? Check each one when it
+  is made. Fallback: on the first connect from that platform, the person picks
+  the existing sheet once in the Google Picker, which grants that build access
+  (ADR-003).
 - **Spike S3:** Windows sign-in (*Sign-in and privacy*). Not urgent.
 - **Two devices connecting for the first time in the same minute** may each
   make a sheet. Find the other's by its tag and keep one.
-- **The sheet trashed in Drive.** Drive deletes it for good after 30 days, and
-  one report says the API still writes to it until then. Make a new one from
-  this device's copy, or disconnect? Ask the person.
+- **The sheet trashed in Drive.** Drive deletes it for good after 30 days. Until
+  then reads and writes still work (checked 2026-12-23), so the sync can't
+  tell: the app has to ask Drive whether the sheet is `trashed`. When does it
+  ask? And then: make a new one from this device's copy, or disconnect? Ask the
+  person.
 - **A data tab deleted or renamed by hand** fails the index read, so the sync
   stops. Make the tab again, empty, and let the devices fill it (rule 2)?
 - **Switching Google accounts** with data on the device.
@@ -488,6 +518,10 @@ to change when one is wrong. The choices are *(my call)*.
 - Access revoked in the Google account: keep what is unsent. Reconnecting finds
   the same sheet.
 - On Android, set the Web client's id as the server client id (ADR-003).
+- On macOS, `google_sign_in` needs the `keychain-access-groups` entitlement.
+  Our macOS build is signed ad hoc, with no team (checked 2026-12-23), so it
+  probably needs real signing first. The other way is the browser sign-in
+  planned for Windows, which the S2 spike used on macOS.
 - Connecting and disconnecting Google.
 
 **Making the sheet**
@@ -497,8 +531,8 @@ to change when one is wrong. The choices are *(my call)*.
 - Give each data tab at least that many columns. `FakeGoogle` doesn't check a
   write past the last one.
 - Format each `date` column as a date. Until then it shows as a number, such as
-  `46343.75`. On a real sheet, check that rows the sync adds later
-  (`appendDimension`) keep that format.
+  `46343.75`. Rows the sync adds later (`appendDimension`) keep that format
+  (checked 2026-12-23).
 - `updateSheetProperties` needs a `fields` value, or Google rejects it (checked
   2026-12-13).
 - Over the limit, Drive answers 403 `userRateLimitExceeded`, not 429.

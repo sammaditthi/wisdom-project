@@ -137,9 +137,8 @@ The Highlights tab, roughly:
 
 The requirements' priorities in brackets.
 
-- **Before phase 1:** spike S2, once the Google Cloud project exists. Not a
-  hard stop: it has a fallback. S3, Windows sign-in, can wait (the user,
-  2026-12-13; `sheet-sync-design.md`, *Still open*).
+- **Before phase 1:** spike S2, passed 2026-12-23 (`sheet-sync-design.md`,
+  *Sign-in and privacy*). S3, Windows sign-in, can wait (the user, 2026-12-13).
 - **Phase 1, sync and bookmarks** (P1): `notes.db`, connecting Google, the
   sheet, the sync, sutta and paragraph bookmarks, and the study area with
   Bookmarks and the sync line. The reader's selection menu (today Copy and a
@@ -524,9 +523,10 @@ The sync's: `sheet-sync-design.md`, *Left to the builder*.
   retries and stop (`sheet-sync-design.md`, *When it runs*). Nothing creates it
   yet.
 - **The Google calls:** `lib/data/sync/google_sheet_api.dart`
-  (`sheet-sync-design.md`, *The Google calls*), tested against a fake Google
-  only. Nothing creates it yet: it needs a spreadsheet's id and a token
-  function. `SyncNeedsPerson.step` says what the sync line must ask.
+  (`sheet-sync-design.md`, *The Google calls*), tested against a fake Google,
+  and once by hand on a real sheet (2026-12-23). Nothing creates it yet: it
+  needs a spreadsheet's id and a token function. `SyncNeedsPerson.step` says
+  what the sync line must ask.
 - **A bookmark as a sheet row:** `NotesSheetApi`
   (`lib/data/database/notes/notes_sheet_api.dart`), around `GoogleSheetApi`
   (*Data columns*). Nothing creates it yet. Give it
@@ -537,23 +537,90 @@ The sync's: `sheet-sync-design.md`, *Left to the builder*.
 
 **Next:**
 
-1. **The screens:** the study area and *Bookmark* in the selection menu, after
-   their own design. They read `bookmarkRepositoryProvider`, and show an old
-   tab the reload message.
-2. **The copy made before a migration** (*A new app version changes
+1. **The bookmark screens:** *Start here*, below.
+2. **Connecting Google:** sign-in, finding or making the sheet, and the
+   providers that wire `SheetSync`, the scheduler and the app's lifecycle
+   together. Nothing blocks it since 2026-12-23: the Cloud project exists, with
+   the Web and Desktop clients (`sheet-sync-design.md`, *Sign-in and privacy*).
+   The Desktop client's secret stays in the password manager, never in chat.
+3. **The copy made before a migration** (*A new app version changes
    `notes.db`'s tables*), with the first migration. Schema version 1 has none.
 
-**Waiting on the user:**
+**Waiting on the user:** the calls marked *(my call)* in this doc and in
+`sheet-sync-design.md`.
 
-- The Google Cloud project in the Ops account, then the Web and Desktop OAuth
-  client ids. The Desktop client's secret stays in the password manager, never
-  in chat. Then spike S2 with `spikes/sheet_sync_spike/` in the prestudy
-  folder, and after it sign-in, finding or making the sheet, and the providers
-  that wire `SheetSync`, the scheduler and the app's lifecycle together.
-- The calls marked *(my call)* in this doc and in `sheet-sync-design.md`.
+**Before the flag comes off:**
 
-**Before the flag comes off:** check our guesses about Google against a real
-sheet, as soon as sign-in works. The list, and what to change when one is
-wrong: `sheet-sync-tests.md`, *What the fake takes on trust*.
+- Check the last guesses about Google against a real sheet. The list, and what
+  to change when one is wrong: `sheet-sync-tests.md`, *What the fake takes on
+  trust*.
+- Publish the Cloud project, out of *Testing*. Google asks for a home page and
+  a privacy policy link.
 
 **Tests:** what is left is in `sheet-sync-tests.md`, *Left to test*.
+
+### Start here: the bookmark screens
+
+Written 2026-12-23. Nothing of the screens is designed or built. **Agree the
+design with the user before writing code.** They need no Google.
+
+**Settled** (*Bookmarks*, *In the app*):
+
+- A bookmark is one sutta or one paragraph. Adding it again changes nothing.
+- *Bookmark* sits in the reader's selection menu, only while the selection is
+  inside one paragraph.
+- The study area is a tab of its own. Phase 1 shows Bookmarks there. The sync
+  line comes with *Connecting Google*.
+- A paragraph is the Pali and its Sinhala together, so its mark shows in all
+  four layouts.
+
+**To settle with the user:**
+
+1. **Bookmarking a whole sutta:** a button in the reader's toolbar, a row in
+   its ⋮ menu, or both?
+2. **The mark in the text:** an icon in the margin, or a tint? Mint is kept for
+   highlights and amber is the selection
+   (`docs/todo/theme/highlight-colour-meanings.md`).
+3. **Star or bookmark icon, and the Sinhala words.** tipitaka.lk uses a star:
+   තරුවක් යොදන්න to add, තරුව ඉවත් කරන්න to remove.
+4. **The tab's name.** `navNotes` ("Notes", සටහන්) exists, but the tab will hold
+   bookmarks first.
+5. **What a row shows, and how one is removed:** name, path, words and date? An
+   undo?
+6. **Opening a bookmark** makes a new reader tab each time, as every open does
+   today (`docs/todo/reader/open-in-existing-tab.md`). Good enough for now?
+
+**Where it goes:**
+
+- **The tab:** `AppSection.notes` and a blank `NotesScreen` exist, hidden. Add
+  the section to `_navSections` in `app_shell.dart` behind
+  `kEnableStudySpace`. Gate the screen itself too, as Home is: the shell builds
+  every section, so an ungated one opens `notes.db` where the flag is off.
+- **The menu:** `buildSelectionContextMenu` in `reader_selection_handler.dart`,
+  shared by all four layouts. Its *Copy* and *More* are fixed English text.
+- **Which paragraph:** the menu knows only the selected text. Wrap each
+  paragraph in a `SelectionListener` (*Left to the builder*).
+  `EntryKeyRegistry` already keys paragraphs by page and entry.
+- **Which sutta:** not always the tab's, since a tab can show a whole vagga.
+  `SliceIndex.keyAt(page, entry)` in `wisdom_shared` names the owner.
+  `ReaderUnitResolver` holds those indexes, privately.
+- **Opening one:** `openTipitakaLinkProvider` with the bookmark's `nodeKey`,
+  page and entry. It also switches to the Reader.
+
+**Traps:**
+
+- **`words` is the paragraph from its start**, not the words selected. *Finding
+  a place again* compares it with the start of the paragraph.
+- **The repository only reads once.** The list and the marks need a stream.
+  Watch Drift's `tableUpdates` on the bookmarks table: `NotesDatabase.edits`
+  misses what the sync brings in.
+- **Undo can't just add the bookmark again:** `addBookmark` sets a new
+  `created`, so it would jump to the top of the list.
+- **An old web tab:** a save fails with `OldTabException` inside the `Failure`,
+  and a read with Drift's own error. Both must show the reload message
+  (*An old tab*).
+
+**Done when**, on macOS: a sutta and a paragraph can be bookmarked and removed,
+the mark shows in all four layouts in light and dark, the list follows at once
+and survives a restart, tapping a row opens the place, every string is in both
+ARB files, and nothing shows with the flag off.

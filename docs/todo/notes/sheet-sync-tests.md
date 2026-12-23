@@ -94,8 +94,10 @@ rejects what Google rejects; `memory_sync_store.dart`, a device's database.
 ### What the fake takes on trust
 
 The fake Google repeats what we believe, so its tests pass even where the real
-one differs. **Check every guess below against a real sheet, before the study
-space's flag comes off.** It can start once sign-in works.
+one differs. On 2026-12-23 the guesses about reads, writes, text and removed
+access were checked on a real sheet, and all were right
+(`sheet-sync-design.md`, *The Google calls*). **Check what is left before the
+study space's flag comes off.**
 
 Each time real Google answers:
 
@@ -111,15 +113,7 @@ The app logs every refusal with Google's full answer, under the name
 
 | The guess | If it is wrong | In `google_sheet_api.dart` |
 |---|---|---|
-| **Check first.** Blank rows above a record come back as empty rows. The reference only says that those at the end are left out | Row numbers are off, and a write lands on another record's row | `_entriesOf`, `readRows` |
-| **Check first.** A read that names a missing tab is a 400 | A renamed tab counts as empty, and the next write may cover its rows | `_read` |
-| The `fields` text that asks for the tabs' ids and row counts is valid. The fake ignores it | No write ever goes through | `_readGrids` |
-| `stringValue` is kept as sent: a leading `=`, `+` or `'`, and CRLF. The reference has a separate `formulaValue`, but doesn't spell this out | Text changes, or becomes a formula | `_rowData` |
-| A large number comes as `1765432101234` or `1.765E12`. Both are read | As text, it counts as the oldest, and every sync writes the row again | `_cell`, `_keyOf` |
-| A write or a read past a tab's last row is a 400 | A write that Google drops without an error counts as sent until the next sync | `_partsOf`, `write` |
-| Google takes a URL of 8,192 characters. Ours stay under 6,000, a length it took on 2026-12-17 | Fetching many scattered rows fails | `_maxRanges` |
-| Access revoked is a 401, or a 403 `PERMISSION_DENIED` | The sync retries, then stops, and never says *reconnect* | `_stepFor` |
-| Only lost access gives that 403. A project without the Sheets API turned on may send the same: a read with no account did (2026-12-17) | It asks to reconnect, and reconnecting doesn't help | `_stepFor` |
+| A 403 `PERMISSION_DENIED` means the person must reconnect. Not seen yet: removed access is a 401, and a sheet the app can't open a 404 (2026-12-23). A project without the Sheets API turned on may send it: a read with no account did (2026-12-17) | It asks to reconnect, and reconnecting doesn't help | `_stepFor` |
 | A full Drive is a 403 that names the storage quota, as in the Drive API. The Sheets API's answer isn't documented | The sync retries, then stops, and never says that Drive is full | `_stepFor` |
 
 ## Left to test
@@ -135,11 +129,11 @@ Most need sign-in, or the sheet to be found or made.
 |---|---|---|
 | R7 | One cell over 50,000 characters | The rest still syncs; the person is told which |
 | R10 | Web after an hour, with the real sign-in | Shows Reconnect, no loop |
-| R11 | Access revoked in the Google account | Keeps what is unsent; reconnecting finds the same sheet |
-| R12 | Another platform's build connects (spike S2) | Finds the sheet, or the Picker; never a silent second sheet |
+| R11 | Access revoked in the Google account, with the real sign-in (Google's side is as expected: `sheet-sync-design.md`, *The Google calls*) | Keeps what is unsent; reconnecting finds the same sheet |
+| R12 | Another platform's build connects, with the real sign-in (spike S2 passed with a Web and a Desktop client) | Finds the sheet, or the Picker; never a silent second sheet |
 | R13 | Two devices connect in the same minute, no sheet yet | One sheet in the end |
 | R14 | The sheet trashed, then deleted for good | The person is told; one new sheet, not one per device |
-| R16 | `date` on a real sheet, once its column is formatted as a date | Shown as a date; grouping by month works |
+| R16 | `date` on a real sheet, its column formatted as a date (shown as a date, 2026-12-23) | Grouping by month works |
 | R18 | Another Google account, with data on the device | Asks before sending it into the other sheet |
 | R19 | The sheet copied or renamed | Keeps the tagged original |
 
