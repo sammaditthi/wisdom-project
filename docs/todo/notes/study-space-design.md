@@ -2,11 +2,12 @@
 
 Started 2026-11-15 as the sync design. Rewritten 2026-11-17 to cover the whole
 study space. The sync moved to its own doc, `sheet-sync-design.md`, on
-2026-12-14. Built so far: the sync, and the parts of phase 1 that need no
-Google account (*Handover*).
+2026-12-14. The first screens were designed with the user on 2026-12-23. Built
+so far: the sync, and the data side of bookmarks (*Handover*).
 
-**Status: draft.** The user's decisions are under *Decided* (Part 2).
-Everything else is proposed. Calls made without the user are marked
+**Status: draft.** *Who does what* and *Bookmarks, Read later and Read* are
+agreed. The user's other decisions are under *Decided* (Part 2). Everything else
+is proposed. Calls made without the user are marked
 *(my call)*.
 
 Sources:
@@ -32,30 +33,93 @@ they have read.
   good about what they have done: how much they read, highlighted and wrote.
   Not just a pile of rows.
 
-## Bookmarks
+## Who does what
 
-- **One place: a sutta, or one paragraph.** Never a run of paragraphs. Like
-  tipitaka.lk's star: tap to add, tap again to remove.
-- **In the reader's selection menu**, *Bookmark* shows only while the selection
-  sits inside one paragraph. *(my call)*
-- **One bookmark per place.** Bookmarking the same place on two devices makes
-  one bookmark, not two.
+Settled with the user, 2026-12-23. Each tool has one job:
 
-## Read and Read later
+| Tool | Goes on | It says |
+|---|---|---|
+| Bookmark | A tree entry | "I want to come back to this text". Long-term: it stays until removed |
+| Read later | A tree entry | "I want to get to this next". Marking it *Read* clears it |
+| Read | A tree entry | "Done" |
+| Highlight | One or more whole paragraphs in a sutta | "This passage matters" |
+| Note | A highlight, a tree entry, or nothing | "This is what I think" |
 
-- **One state per sutta:** *Read later*, *Read*, or neither. Not a log: reading
-  a sutta again adds nothing.
-- **Read later is a short-lived queue.** Marking a sutta *Read* takes it off.
-- **The date the state was set is kept**, so the sheet can say "read this
-  month".
-- **Listed in the study area**, not marked in the tree.
+**A tree entry** is anything the tree lists: a sutta, a vagga, a saṃyutta, a
+commentary section. Its start and end are the text's own.
+
+## Bookmarks, Read later and Read
+
+- **They mark what the tab shows**, as *Copy link* does. In a tab showing a
+  whole vagga, that is the vagga. To mark one sutta in it, open that sutta.
+- **One bookmark per entry.** Bookmarking it on two devices makes one, not two.
+- **One reading state per entry:** *Read later*, *Read*, or neither. Not a log:
+  reading a text again adds nothing. The bookmark is separate, so a text can be
+  bookmarked and read.
+- **The date a mark was set is kept**, so the sheet can say "read this month".
+- **Marks don't spread.** Marking a vagga *Read* lists the vagga, and leaves its
+  suttas as they were. Marking both counts both.
+- **Nothing in the text or the tree shows them.** The reader's bookmark button
+  and the Notes page do.
+
+### In the reader
+
+One button in the floating toolbar, just before ⋮: the standard bookmark icon,
+filled when the text is bookmarked. It opens a menu, as the Layout button does.
+
+```
+[Layout ▾] [Find] [Top] │ [Commentary] [⏮] [⏭] │ [Bookmark] [⋮]
+                                                ┌──────────────┐
+                                                │ Bookmark   ✓ │
+                                                │ ──────────── │
+                                                │ Read later   │
+                                                │ Read       ✓ │
+                                                └──────────────┘
+```
+
+Choosing a ticked row takes the mark off. *Read later* and *Read* replace each
+other.
+
+### On the Notes page
+
+Three tabs with counts: *Bookmarks*, *Read later*, *Read*. Highlights and Notes
+join them in later phases. Newest first. A row shows the name, the path and the
+date. Tapping it opens the text in a new reader tab.
+
+```
+ Bookmarks 5   Read later 3   Read 42
+ ───────────  ════════════  ─────────
+ මෙත්ත සූත්‍රය                              ( Mark as read )  Remove
+ සූත්‍ර පිටකය › කුදුගත් සඟිය › …
+ 2 hours ago
+```
+
+Each tab has its own actions, as text on a computer or tablet and as icons on a
+phone:
+
+| Tab | Computer, tablet | Phone |
+|---|---|---|
+| Bookmarks | *Remove bookmark* | ✕ |
+| Read later | *Mark as read*, then *Remove* | the *Read* tick, then ✕ |
+| Read | *Clear* | ✕ |
+
+- **They look like what the app has.** *Mark as read* is an outlined button.
+  *Remove* and *Clear* are quieter: grey text like *Clear all* in Recent
+  searches, and on a phone its small grey ✕.
+- ***Clear* resets that one text**, never the whole list.
+- **Every action shows a message with *Undo***, which puts the mark back with
+  its old date.
 
 ## Highlights
 
-- **One paragraph, or several in the same sutta.** Never across suttas. Select
-  across the paragraphs and choose *Highlight*: every paragraph the selection
-  touches is highlighted. *Highlight* shows only while the selection stays
-  inside one sutta. *(my call)*
+- **One or more whole paragraphs in the same sutta.** Never across suttas.
+- **Two ways to make one.** A ⋮ menu on each paragraph highlights that
+  paragraph. Or select across paragraphs and choose *Highlight*: every
+  paragraph the selection touches is highlighted. *Highlight* shows only while
+  the selection stays inside one sutta. *(my call)*
+- **The ⋮ shows on hover**, so phones don't have it: there it is a long press
+  and *Highlight*. *(my call)*
+- **This is how a person saves a passage.** Bookmarks don't go on paragraphs.
 - **A paragraph is the Pali and its Sinhala together.** The mark shows in every
   reading layout, the way Bible apps mark a verse in every translation.
   *(my call)*
@@ -91,9 +155,9 @@ they have read.
 
 ## In the app
 
-- **The study area**, a tab of its own in the app (the user's plan): Notes,
-  Highlights, Bookmarks, Read later and Read, and a sync line (last synced,
-  changes not yet sent). Designed separately.
+- **The Notes page** (සටහන්), a section of its own in the app: the lists above,
+  and a sync line (last synced, changes not yet sent). It keeps the name
+  "Notes", as the sheet does.
 - **Settings:** connect and disconnect Google, and how often to sync
   (`sheet-sync-design.md`, *When it runs*).
 - **Everything works before Google is connected.**
@@ -108,9 +172,9 @@ Made in the person's Drive when they connect Google, named
   in the app's language.
 - **Data tabs**, hidden, one per kind of record. The app owns them. Editing one
   by hand shows a warning.
-- **Every row shows** the date, the sutta's name, where it sits in the canon,
-  the words, and two links: sammaditthi.net and tipitaka.lk. If both sites ever
-  go away, the words are still there.
+- **Every row shows** the date, the text's name, where it sits in the canon,
+  two links (sammaditthi.net and tipitaka.lk) and, for a highlight, the words. If
+  both sites ever go away, the words are still there.
 - **People can add their own tabs**, charts or colours. The app never touches a
   tab it didn't make. It may rebuild its readable tabs at any time, since they
   hold only formulas.
@@ -119,7 +183,7 @@ The Overview, roughly (numbers made up):
 
 ```
                     All time   This month
-Suttas read            42           6
+Texts read             42           6
 Highlights            118          14
 Notes                  23           3
 Bookmarks              31           2
@@ -139,12 +203,12 @@ The requirements' priorities in brackets.
 
 - **Before phase 1:** spike S2, passed 2026-12-23 (`sheet-sync-design.md`,
   *Sign-in and privacy*). S3, Windows sign-in, can wait (the user, 2026-12-13).
-- **Phase 1, sync and bookmarks** (P1): `notes.db`, connecting Google, the
-  sheet, the sync, sutta and paragraph bookmarks, and the study area with
-  Bookmarks and the sync line. The reader's selection menu (today Copy and a
-  placeholder More, `reader_selection_handler.dart`) gains *Bookmark*.
-- **Phase 2, read marks and highlights** (P2): Read and Read later, highlights
-  over one or more paragraphs, the study area's other lists, the Overview.
+- **Phase 1, sync, bookmarks and read marks** (P1, P2): `notes.db`, the
+  reader's bookmark button and menu, the Notes page, connecting Google, the
+  sheet and the sync with its line on the page. All three marks come together:
+  they share the menu, and with bookmarks alone it would have one row.
+- **Phase 2, highlights** (P2): the paragraph's ⋮ menu, *Highlight* in the
+  selection menu, their tab on the Notes page, the Overview.
 - **Phase 3, notes** (P3): notes, `@` links, *Add to note…*, the reader's note
   marks, labels.
 - **Later:** highlights of any words, colours, goals and progress (P4), places
@@ -160,7 +224,6 @@ and the sync stays simple and generic.
 
 By the user, 2026-11-17:
 
-- **A bookmark marks one place:** a sutta, or one paragraph.
 - **A highlight is one paragraph or several in the same sutta**, never across
   suttas. Any words later, if the data allows it cheaply.
 - **A note is never restricted; only where it starts from may be.** A note
@@ -168,7 +231,7 @@ By the user, 2026-11-17:
   suttas and passages can be added from the note's own view.
 - **Deleting a highlight keeps its note.**
 - **Read marks are a state, not a log.** Read later is short-lived. No ticks in
-  the tree: the study area, a tab of its own, lists them.
+  the tree: the Notes page lists them.
 - **The readable tabs are separate from the data**, and the data tabs are
   hidden.
 - **A note's links live in its text**, not in rows of their own.
@@ -216,6 +279,20 @@ By the user, 2026-12-17 (*Data columns*):
 - **If the tree can't load, the sync fails and tries again.** A blank name or a
   wrong link would stay until the record is next edited.
 
+By the user, 2026-12-23:
+
+- **Who does what** (Part 1), with bookmarks on tree entries only. Highlights
+  save passages.
+- **Bookmark and Read later stay two things:** one long-term, one "next".
+- **A vagga or saṃyutta can be marked *Read*.** Some are read in one sitting. If
+  its suttas are marked too, they simply count again.
+- **The marks live in the floating toolbar.** Sutta titles in the text stay
+  untouched.
+- **The standard bookmark icon**, not a star.
+- **Bookmarks, Read later and Read are built together.**
+- **The Notes page's actions**, their order and weight, and the wording
+  (*Strings*).
+
 ## `notes.db`
 
 - **Its own file**, with real tables and Drift migrations. The content
@@ -246,7 +323,8 @@ By the user, 2026-12-17 (*Data columns*):
 
 ## A place in the text
 
-Bookmarks, highlights and note links all point at a place. One place is:
+Highlights and note links point at a place. Bookmarks and read marks need only
+the `nodeKey`. One place is:
 
 | Part | Holds | Example |
 |---|---|---|
@@ -289,19 +367,17 @@ Only a device whose canon is newer than the row's `canon` saves the fix, and
 sets `canon` to its own. A device with older text only looks. So two devices
 on different canon versions never undo each other's fixes.
 
-A whole-sutta place has only its `nodeKey`. If a canon sync renames the key,
-the saved sutta name finds it (see *Still open*).
+A mark, or a link to a whole sutta, has only its `nodeKey`. If a canon sync
+renames the key, see *Still open*.
 
 ### Ids
 
 - **Highlights and notes:** a random id each, 12 characters
   (`sheet-sync-design.md`, *Decided*).
-- **Bookmarks and read marks:** an id made from the place: `dn-1-1` for a
-  sutta, `dn-1-1@0.6` for a paragraph. *(my call)* They are the state of a
-  place, so two devices that bookmark the same place offline make the same
+- **Bookmarks and read marks:** the entry's `nodeKey`. *(my call)* They are the
+  state of an entry, so two devices that mark the same one offline make the same
   record, and removing it on one removes it everywhere.
-- A place that moves keeps its id. The app finds a bookmark by its place, not
-  by its id.
+- A highlight that moves keeps its id.
 
 ## The sheet's tabs
 
@@ -320,7 +396,7 @@ Every data tab starts with the sync's four columns,
 
 | Tab | The record | For people (written, never read back) |
 |---|---|---|
-| `_bookmarks` (built) | `created`, the place without `to` | `date`, `sutta`, `path`, `link`, `tipitaka.lk` |
+| `_bookmarks` | `created`, `nodeKey`, `canon` | `date`, `sutta`, `path`, `link`, `tipitaka.lk` |
 | `_reading` | `nodeKey`, `status` (`read` or `later`), `since`, `canon` | `date`, `sutta`, `path`, `link`, `tipitaka.lk` |
 | `_highlights` | `created`, the place | `date`, `sutta`, `path`, `link`, `tipitaka.lk` |
 | `_notes` | `created`, `body`, `labels` (one per line), `canon` | `date`, `title`, `suttas` (one per line), `links` |
@@ -328,7 +404,9 @@ Every data tab starts with the sync's four columns,
 - **`date`** is `created`, or `since`, as a sheet date on the clock of the
   device that wrote the row, so formulas can group by month. `created` and
   `since` are milliseconds.
-- **`sutta`** is the Pali name in plain letters, as `tree.json` has it.
+- **`_bookmarks` is built with `from`, `lang` and `words` too**, from when a
+  bookmark could be a paragraph. They go (*Start here*).
+- **`sutta`** is the entry's Pali name in plain letters, as `tree.json` has it.
   **`path`** is the names above it, from the piṭaka down, joined by
   ` › `. "Read by book" takes the book from `path`: its second name or, when it
   has only one, `sutta` itself.
@@ -461,7 +539,17 @@ The sync's: `sheet-sync-design.md`, *Ways considered*.
   what it links.
 - **Fixed paragraph ids.** BJT has none, and a hash of the paragraph's text
   breaks on any typo fix. The saved words replace them.
-- **A log of reads.** Not wanted. One state per sutta.
+- **A log of reads.** Not wanted. One state per entry.
+- **Bookmarks on paragraphs too**, as tipitaka.lk's star. Then one paragraph
+  could be saved in two ways, as a bookmark or a highlight. tipitaka.lk has no
+  highlights, so its star is the only way. Medium splits it as we do: save the
+  story, highlight the passage. Lost: saving a passage without colouring it.
+- **One mark for Bookmark and Read later**, as Medium's Save. They differ in how
+  long they last.
+- **Marks on each sutta's title.** The text stays clean instead, and in the
+  Saṃyutta and Aṅguttara they would repeat every few lines.
+- **The reader's menu on each row of the Notes page.** Each list has one obvious
+  action, and a button says it.
 
 ## Still open
 
@@ -471,29 +559,43 @@ The sync's: `sheet-sync-design.md`, *Still open*.
   nothing unsent may come before anyone notices a slip in the migration.
   Keeping the copy until the next migration costs a second copy of the data
   in the file.
-- **A new bookmark where a moved one's id points.** A bookmark that moves
-  keeps its id (*Ids*), so a new bookmark on its old paragraph makes the same
-  id and would overwrite it. Can't happen until *Finding a place again* is
-  built; decide it then.
 - **Renamed nodeKeys.** A rename list (old key to new) from the canon sync would
-  fix shared links and saved places together
-  (`docs/todo/canon-sources/bjt-sync-regen.md`, step 3). Until then a renamed
-  sutta is found by its saved name.
-- **The screens:** the study area, the reader's marks and menus, the note
-  editor. A separate piece.
+  fix shared links, marks and saved places together
+  (`docs/todo/canon-sources/bjt-sync-regen.md`, step 3). Until then a mark on a
+  renamed entry shows its old key: `notes.db` has no name for it, only the sheet
+  does. A note's link still has its label.
+- **How a highlight looks and is removed**, with phase 2. Mint already
+  marks the current search match and the tapped word
+  (`docs/todo/theme/highlight-colour-meanings.md`).
+- **Where a note starts from**, with phase 3. The user wants a highlight, a tree
+  entry, or nothing. Whether a plain selection can still start one (*Add to
+  note…*) is not settled. The note editor is not designed either.
 - **"How much of each book I've read"** on the Overview needs each book's sutta
-  count. The app could keep it in a hidden tab.
+  count, which the app could keep in a hidden tab. It also has to say what a
+  vagga marked *Read* counts for.
 - **The user's go-ahead** on the calls marked *(my call)*.
 
 ## Left to the builder
 
 The sync's: `sheet-sync-design.md`, *Left to the builder*.
 
+Highlights:
+
+- **The menu:** `buildSelectionContextMenu` in `reader_selection_handler.dart`,
+  shared by all four layouts. *Highlight* replaces its *More* placeholder. Its
+  labels are fixed English text today.
+- **Which sutta a paragraph is in** is not always the tab's:
+  `ReaderUnitResolver.keyAt(contentFileId, page, entry)` names it.
+- **`words` is the paragraph from its start**, not the words selected. *Finding
+  a place again* compares it with the start of the paragraph.
 - **Which paragraphs a selection covers:** wrap each paragraph in a
   `SelectionListener` (Flutter 3.44). Its range also gives the character
   offsets for any-words highlights. Map those from the rendered text to the
   plain text.
 - Part-paragraph marks: reuse the in-page search's painting.
+
+Notes:
+
 - **Two parsers of `page.entry`:** `EntryRef.tryParse`
   (`lib/domain/entities/study/text_place.dart`) and `TipitakaLink`'s private
   `_parseEntry` (`packages/wisdom_shared/lib/src/links/tipitaka_link.dart`).
@@ -502,8 +604,12 @@ The sync's: `sheet-sync-design.md`, *Left to the builder*.
 
 ## Handover
 
-**2026-12-17 — phase 1's parts that need no Google account are built**, on
-`feat/study-space`, and tested (`sheet-sync-tests.md`, *What is covered*).
+**2026-12-23 — the first screens are designed, and nothing of them is built.**
+The design is Part 1, *Bookmarks, Read later and Read*. What to do is *Start
+here*, below.
+
+**Built before that**, on `feat/study-space`, and tested (`sheet-sync-tests.md`,
+*What is covered*):
 
 - **The flag:** `kEnableStudySpace` (`lib/core/constants/feature_flags.dart`),
   on in the macOS app and the web dev deploy (`ENABLE_STUDY_SPACE` in
@@ -516,7 +622,8 @@ The sync's: `sheet-sync-design.md`, *Left to the builder*.
   `record_id.dart`.
 - **Bookmarks:** `TextPlace`, `EntryRef` and `Bookmark`
   (`lib/domain/entities/study/`), `BookmarkRepository` and its implementation,
-  providers in `lib/presentation/providers/study_space_provider.dart`.
+  providers in `lib/presentation/providers/study_space_provider.dart`. Built for
+  paragraphs too, so they need trimming (*Start here*).
 - **The canon version:** `canonVersion`
   (`lib/core/constants/canon_version.dart`), written by the canon sync.
 - **The scheduler:** `lib/data/sync/sync_scheduler.dart`, with its fixed
@@ -537,7 +644,7 @@ The sync's: `sheet-sync-design.md`, *Left to the builder*.
 
 **Next:**
 
-1. **The bookmark screens:** *Start here*, below.
+1. **The marks and the Notes page:** *Start here*, below.
 2. **Connecting Google:** sign-in, finding or making the sheet, and the
    providers that wire `SheetSync`, the scheduler and the app's lifecycle
    together. Nothing blocks it since 2026-12-23: the Cloud project exists, with
@@ -559,68 +666,89 @@ The sync's: `sheet-sync-design.md`, *Left to the builder*.
 
 **Tests:** what is left is in `sheet-sync-tests.md`, *Left to test*.
 
-### Start here: the bookmark screens
+### Start here: the marks and the Notes page
 
-Written 2026-12-23. Nothing of the screens is designed or built. **Agree the
-design with the user before writing code.** They need no Google.
+The look and the behaviour are agreed (Part 1, *Bookmarks, Read later and
+Read*). No Google needed. **Next step: a build plan, for the user to approve.**
 
-**Settled** (*Bookmarks*, *In the app*):
+**1. The data**
 
-- A bookmark is one sutta or one paragraph. Adding it again changes nothing.
-- *Bookmark* sits in the reader's selection menu, only while the selection is
-  inside one paragraph.
-- The study area is a tab of its own. Phase 1 shows Bookmarks there. The sync
-  line comes with *Connecting Google*.
-- A paragraph is the Pali and its Sinhala together, so its mark shows in all
-  four layouts.
+- **Trim bookmarks to tree entries.** `Bookmark` holds a `nodeKey` instead of a
+  `TextPlace`, and its id is the `nodeKey`. `bookmarksTable` drops
+  `from_entry`, `lang` and `words`, in `columns` and `sheetColumns`. Schema
+  version 1 can change in place: no app has opened `notes.db` yet. Keep
+  `TextPlace` and `EntryRef`: highlights use them.
+- **Add read marks:** a `ReadMark` entity (`nodeKey`, status, `since`), its
+  table in `notesTables` for the `_reading` tab, and a repository. `NotesSheetApi`
+  fills `date` from `created` only. Read marks need `since`.
+- **Streams, not one read.** The button and the lists follow every change. Watch
+  Drift's `tableUpdates` on the table: `NotesDatabase.edits` misses what the
+  sync brings in.
+- **A way to put a mark back as it was**, for *Undo*. `addBookmark` sets a new
+  `created`, so the row would jump to the top. Undoing *Mark as read* brings
+  back *Read later* with its old date.
 
-**To settle with the user:**
+**2. The reader**
 
-1. **Bookmarking a whole sutta:** a button in the reader's toolbar, a row in
-   its ⋮ menu, or both?
-2. **The mark in the text:** an icon in the margin, or a tint? Mint is kept for
-   highlights and amber is the selection
-   (`docs/todo/theme/highlight-colour-meanings.md`).
-3. **Star or bookmark icon, and the Sinhala words.** tipitaka.lk uses a star:
-   තරුවක් යොදන්න to add, තරුව ඉවත් කරන්න to remove.
-4. **The tab's name.** `navNotes` ("Notes", සටහන්) exists, but the tab will hold
-   bookmarks first.
-5. **What a row shows, and how one is removed:** name, path, words and date? An
-   undo?
-6. **Opening a bookmark** makes a new reader tab each time, as every open does
-   today (`docs/todo/reader/open-in-existing-tab.md`). Good enough for now?
+- **The button:** `ReaderActionToolbar` (`reader_action_buttons.dart`), with
+  `DismissibleMenuAnchor` and `MenuRow` as the Layout button. It marks
+  `activeNodeKeyProvider`. Icons: `bookmark` / `bookmark_border`, `schedule`,
+  `check_circle_outline`.
+- **`MenuRow`'s `selected` is read out as a radio button.** These rows are on or
+  off, so a screen reader needs a checkbox.
+- **On a 360px phone** the full toolbar shrinks to about 84%, by the `FittedBox`
+  it already sits in.
 
-**Where it goes:**
+**3. The Notes page**
 
-- **The tab:** `AppSection.notes` and a blank `NotesScreen` exist, hidden. Add
-  the section to `_navSections` in `app_shell.dart` behind
-  `kEnableStudySpace`. Gate the screen itself too, as Home is: the shell builds
-  every section, so an ungated one opens `notes.db` where the flag is off.
-- **The menu:** `buildSelectionContextMenu` in `reader_selection_handler.dart`,
-  shared by all four layouts. Its *Copy* and *More* are fixed English text.
-- **Which paragraph:** the menu knows only the selected text. Wrap each
-  paragraph in a `SelectionListener` (*Left to the builder*).
-  `EntryKeyRegistry` already keys paragraphs by page and entry.
-- **Which sutta:** not always the tab's, since a tab can show a whole vagga.
-  `SliceIndex.keyAt(page, entry)` in `wisdom_shared` names the owner.
-  `ReaderUnitResolver` holds those indexes, privately.
-- **Opening one:** `openTipitakaLinkProvider` with the bookmark's `nodeKey`,
-  page and entry. It also switches to the Reader.
+- **The section:** `AppSection.notes` and a blank `NotesScreen` exist, hidden.
+  Add it to `_navSections` in `app_shell.dart` behind `kEnableStudySpace`. Gate
+  the screen itself too, as Home is: the shell builds every section, so an
+  ungated one opens `notes.db` where the flag is off.
+- **The column** is Home's: centred, at most 720 wide.
+- **Share rather than copy:** the search results' tab bar and count badge
+  (`search_results_panel.dart`), `SearchLinkButton` for *Remove* and *Clear*,
+  the ✕ of `recent_search_overlay.dart`, and `_relativeTime` in
+  `chat_history_panel.dart`.
+- **Names and paths** follow Content Language, through `formatNodeLabel`.
+- **Text or icons:** `ResponsiveUtils.isMobile`.
+- **Opening a row:** `openTipitakaLinkProvider`. It also switches to the Reader.
+  Every open makes a new tab today
+  (`docs/todo/reader/open-in-existing-tab.md`), which is fine for now.
+- **A mark whose `nodeKey` this app's canon doesn't know** shows the key as its
+  name and doesn't open. *(my call)*
 
-**Traps:**
+**4. An old web tab:** a save fails with `OldTabException` inside the `Failure`,
+and a read with Drift's own error. Both must show the reload message (*An old
+tab*).
 
-- **`words` is the paragraph from its start**, not the words selected. *Finding
-  a place again* compares it with the start of the paragraph.
-- **The repository only reads once.** The list and the marks need a stream.
-  Watch Drift's `tableUpdates` on the bookmarks table: `NotesDatabase.edits`
-  misses what the sync brings in.
-- **Undo can't just add the bookmark again:** `addBookmark` sets a new
-  `created`, so it would jump to the top of the list.
-- **An old web tab:** a save fails with `OldTabException` inside the `Failure`,
-  and a read with Drift's own error. Both must show the reload message
-  (*An old tab*).
+#### Strings
 
-**Done when**, on macOS: a sutta and a paragraph can be bookmarked and removed,
-the mark shows in all four layouts in light and dark, the list follows at once
-and survives a restart, tapping a row opens the place, every string is in both
-ARB files, and nothing shows with the flag off.
+| Where | English | Sinhala |
+|---|---|---|
+| Section, page title | Notes | සටහන් (`navNotes`) |
+| Menu row | Bookmark | පිටු සලකුණ |
+| Tab | Bookmarks | පිටු සලකුණු |
+| Menu row, tab | Read later | පසුව කියවීමට |
+| Menu row, tab | Read | කියවා අවසන් |
+| Bookmarks button | Remove bookmark | පිටු සලකුණ ඉවත් කරන්න |
+| Read later buttons | Mark as read, Remove | කියවා අවසන්, ඉවත් කරන්න |
+| Read button | Clear | ඉවත් කරන්න (`clear`) |
+| Phone ✕, Bookmarks | Remove from bookmarks | පිටු සලකුණුවලින් ඉවත් කරන්න |
+| Phone ✕, Read later | Remove from Read later | පසුව කියවීමට ලැයිස්තුවෙන් ඉවත් කරන්න |
+| Phone ✕, Read | Remove from Read | කියවා අවසන් ලැයිස්තුවෙන් ඉවත් කරන්න |
+
+- The phone's ✕ labels are for long press and screen readers, worded as
+  `removeRecentSearch`. Shown to the user, who had no changes.
+- **Always ඉවත් කරන්න, never මකන්න**, as in Recent searches.
+- **Still to word with the user:** the *Undo* messages, an empty list, and the
+  reload message.
+
+**Done when**, on macOS: a sutta and a vagga can be bookmarked, marked *Read
+later* and *Read*, and cleared, from the reader and from the Notes page; *Undo*
+puts a row back where it was; the button and the lists follow at once and
+survive a restart; tapping a row opens the text; it holds in light and dark, at
+phone width, and in both languages; and nothing shows with the flag off.
+
+**Then:** update the bookmark tests that cover paragraphs, and what
+`sheet-sync-design.md` and `sheet-sync-tests.md` say about them.
