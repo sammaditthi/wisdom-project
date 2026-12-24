@@ -673,7 +673,7 @@ class TextSearchRepositoryImpl implements TextSearchRepository {
   /// Can't share because this data-layer class has no Riverpod Ref.
   /// If this grows complex, extract to a shared utility in core/utils/tree_utils.dart.
   /// Build a navigation path string from a node
-  /// e.g., "Dīgha Nikāya > Sīlakkhandhavagga"
+  /// e.g., "Dīgha Nikāya › Sīlakkhandhavagga"
   String _buildNavigationPath(
     TipitakaTreeNode node,
     Map<String, TipitakaTreeNode> nodeMap,
@@ -694,7 +694,8 @@ class TextSearchRepositoryImpl implements TextSearchRepository {
       }
     }
 
-    return parts.join(' > ');
+    // The breadcrumb's mark (`breadcrumbSeparator`, in the presentation layer).
+    return parts.join(' \u203A ');
   }
 
   /// The two language sides a snippet may come from, in the table's spelling.

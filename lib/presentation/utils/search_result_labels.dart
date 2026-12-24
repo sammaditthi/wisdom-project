@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/localization/l10n/app_localizations.dart';
 import '../../domain/entities/search/search_result.dart';
 import '../../domain/entities/search/search_result_type.dart';
+import '../providers/breadcrumb_provider.dart';
 import '../providers/navigation_tree_provider.dart';
 import '../providers/pali_letter_options_provider.dart';
 import '../providers/search_display_language_provider.dart';
@@ -88,7 +89,7 @@ SearchResultLabels searchResultLabels(WidgetRef ref, SearchResult result) {
             ? key
             : formatNodeLabel(ancestor, language, options);
       })
-      .join(' > ');
+      .join(breadcrumbSeparator);
 
   // Keep the repo-built path rather than an empty string for root-level nodes.
   return (title: title, path: path.isEmpty ? result.subtitle : path);

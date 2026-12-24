@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+### Improved
+- A search result's path uses the same › marks as the path above the text
+
 ### Fixed
 - Searching a reference like MN15 no longer says "No results found" under the sutta it opens
 

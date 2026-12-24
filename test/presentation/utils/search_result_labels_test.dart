@@ -116,8 +116,8 @@ void main() {
 
         // Title = leaf's Sinhala name (unchanged).
         expect(find.text('දම් පෙළ'), findsOneWidget);
-        // Path = ancestors root→parent, joined ' > ', EXCLUDING the leaf itself.
-        expect(find.text('සුත් පෙළ > සංයුත් සඟිය'), findsOneWidget);
+        // Path = ancestors root→parent, joined ' › ', EXCLUDING the leaf itself.
+        expect(find.text('සුත් පෙළ › සංයුත් සඟිය'), findsOneWidget);
       },
     );
 
@@ -140,7 +140,7 @@ void main() {
         // two-language rendering is owned by the seam (1.1) + the Sinhala case
         // above, so we don't re-assert the transformed title here.
         final expectedPath =
-            '${beautifyPaliText('සුත්ත', PaliLetterOptions.defaults)} > '
+            '${beautifyPaliText('සුත්ත', PaliLetterOptions.defaults)} › '
             '${beautifyPaliText('සංයුත්ත', PaliLetterOptions.defaults)}';
         expect(find.text(expectedPath), findsOneWidget);
       },
