@@ -13,7 +13,7 @@ import '../../providers/search_provider.dart';
 import '../../providers/search_results_focus_provider.dart';
 import '../../providers/search_state.dart';
 import '../../utils/search_result_labels.dart';
-import '../common/mouse_drag_scroll.dart';
+import '../common/category_tab_bar.dart';
 import '../common/status_message_view.dart';
 import '../dictionary/dictionary_filter_chips.dart';
 import '../dictionary/refine_dictionary_dialog.dart';
@@ -521,9 +521,9 @@ const _tabTypes = [
   SearchResultType.definition,
 ];
 
-/// Category tabs, sized to their labels, each with a count but Top results.
-/// A tab with no results looks like the others: its "0" badge says so.
-class _SearchResultsTabBar extends StatefulWidget {
+/// Category tabs, each with a count but Top results. A tab with no results
+/// looks like the others: its "0" badge says so.
+class _SearchResultsTabBar extends StatelessWidget {
   final SearchResultType selectedResultType;
   final Map<SearchResultType, int> countByResultType;
   final void Function(SearchResultType) onResultTypeSelected;
@@ -535,99 +535,28 @@ class _SearchResultsTabBar extends StatefulWidget {
   });
 
   @override
-  State<_SearchResultsTabBar> createState() => _SearchResultsTabBarState();
-}
-
-class _SearchResultsTabBarState extends State<_SearchResultsTabBar>
-    with SingleTickerProviderStateMixin {
-  late final TabController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TabController(
-      length: _tabTypes.length,
-      vsync: this,
-      initialIndex: _tabTypes.indexOf(widget.selectedResultType),
-    );
-  }
-
-  @override
-  void didUpdateWidget(covariant _SearchResultsTabBar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // "See all" changes the tab from outside the bar.
-    final index = _tabTypes.indexOf(widget.selectedResultType);
-    if (index != _controller.index) _controller.animateTo(index);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    // In a narrow panel the tabs don't fit, so a mouse can drag them too.
-    return MouseDragScroll(
-      child: TabBar(
-        controller: _controller,
-        isScrollable: true,
-        tabAlignment: TabAlignment.start,
-        // Ends as it starts, so the last tab is clear of the edge.
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        labelPadding: const EdgeInsets.symmetric(horizontal: 12),
-        indicatorSize: TabBarIndicatorSize.tab,
-        indicator: UnderlineTabIndicator(
-          borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
-        ),
-        // Keep the divider: with dividerHeight 0, a scrollable TabBar shrinks
-        // to its tabs and sits in the middle of a wide panel.
-        dividerColor: theme.colorScheme.outlineVariant,
-        dividerHeight: 1,
-        onTap: (index) => widget.onResultTypeSelected(_tabTypes[index]),
-        tabs: [
-          for (final resultType in _tabTypes) _buildTab(context, resultType),
-        ],
-      ),
+    final l10n = AppLocalizations.of(context);
+    return CategoryTabBar(
+      // "See all" changes the tab from outside the bar.
+      selectedIndex: _tabTypes.indexOf(selectedResultType),
+      onSelected: (index) => onResultTypeSelected(_tabTypes[index]),
+      tabs: [
+        for (final resultType in _tabTypes)
+          (
+            label: searchResultTypeLabel(resultType, l10n),
+            badge: _badge(resultType),
+          ),
+      ],
     );
   }
 
-  Tab _buildTab(BuildContext context, SearchResultType resultType) {
-    final theme = Theme.of(context);
-    final typography = context.typography;
-    final isSelected = resultType == widget.selectedResultType;
-    // Null while counts load: no badge.
-    final count = widget.countByResultType[resultType];
-    final label = searchResultTypeLabel(
-      resultType,
-      AppLocalizations.of(context),
-    );
-
-    return Tab(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: typography
-                .tabLabelFor(label, active: isSelected)
-                .copyWith(
-                  color: isSelected
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurfaceVariant,
-                ),
-          ),
-          if (resultType != SearchResultType.topResults && count != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 6),
-              child: _CountBadge(count: count),
-            ),
-        ],
-      ),
-    );
+  /// Null while counts load: no badge.
+  Widget? _badge(SearchResultType resultType) {
+    final count = countByResultType[resultType];
+    return resultType == SearchResultType.topResults || count == null
+        ? null
+        : _CountBadge(count: count);
   }
 }
 

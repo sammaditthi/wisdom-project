@@ -5,6 +5,7 @@ import '../../../core/localization/l10n/app_localizations.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../domain/entities/research/chat_summary.dart';
 import '../../providers/research_provider.dart';
+import '../../utils/relative_time.dart';
 import '../common/status_message_view.dart';
 
 /// The saved-chats panel: "New chat" + the RECENT list.
@@ -121,7 +122,7 @@ class _ChatTile extends ConsumerWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       title: Text(chat.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
-        _relativeTime(context, chat.updatedAt),
+        relativeTime(context, chat.updatedAt),
         style: Theme.of(context).textTheme.bodySmall
             ?.copyWith(color: colors.onSurfaceVariant),
       ),
@@ -146,27 +147,4 @@ class _ChatTile extends ConsumerWidget {
       },
     );
   }
-}
-
-/// "Just now" / "5 minutes ago" / "Yesterday" / "3 days ago", falling back
-/// to a short date once it's a week old. Localised via ARB plurals.
-String _relativeTime(BuildContext context, DateTime time) {
-  final l10n = AppLocalizations.of(context);
-  final now = DateTime.now();
-  final elapsed = now.difference(time);
-
-  if (elapsed.inMinutes < 1) return l10n.relativeTimeJustNow;
-  if (elapsed.inMinutes < 60) {
-    return l10n.relativeTimeMinutesAgo(elapsed.inMinutes);
-  }
-  if (elapsed.inHours < 24) return l10n.relativeTimeHoursAgo(elapsed.inHours);
-
-  // Calendar-day distance for the day-granularity labels, so "yesterday
-  // evening" reads as Yesterday even if fewer than 48 hours have passed.
-  final today = DateTime(now.year, now.month, now.day);
-  final thatDay = DateTime(time.year, time.month, time.day);
-  final days = today.difference(thatDay).inDays;
-  if (days <= 1) return l10n.relativeTimeYesterday;
-  if (days < 7) return l10n.relativeTimeDaysAgo(days);
-  return MaterialLocalizations.of(context).formatShortDate(time);
 }

@@ -6,23 +6,17 @@ import 'navigation_tree_provider.dart';
 import 'pali_letter_options_provider.dart';
 import 'tab_provider.dart';
 
-/// Drawn between the breadcrumb's names, and kept in a copied path.
+/// Drawn between the names of a path: the breadcrumb, a copied path and a
+/// search result's.
 const breadcrumbSeparator = ' \u203A ';
 
-/// Derived provider that builds the breadcrumb segments for the active tab.
-///
-/// Returns a list of `({String nodeKey, String displayName})` records in
-/// root→leaf order. The widget uses `nodeKey` for click navigation and
-/// `displayName` for rendering.
-///
-/// Reuses [ancestorKeysProvider] for the tree walk, then maps each key
-/// to a localized display name. Returns [] when no tab is active.
-final breadcrumbPathProvider =
-    Provider<List<({String nodeKey, String displayName})>>((ref) {
-      // Watch the active node key — changes on tab switch/close
-      final nodeKey = ref.watch(activeNodeKeyProvider);
-      if (nodeKey == null) return [];
+/// One name on a node's path: `displayName` to show, `nodeKey` to open.
+typedef NodePathSegment = ({String nodeKey, String displayName});
 
+/// The path to a node, itself last, in root→leaf order and in the Content
+/// Language. Empty for a key the tree doesn't have, or before the tree loads.
+final nodePathProvider = Provider.autoDispose
+    .family<List<NodePathSegment>, String>((ref, nodeKey) {
       // Get ancestor keys (root → leaf order) via shared tree-walk provider
       final keys = ref.watch(ancestorKeysProvider(nodeKey));
       if (keys.isEmpty) return [];
@@ -44,3 +38,10 @@ final breadcrumbPathProvider =
         );
       }).toList();
     });
+
+/// The breadcrumb: the active tab's [nodePathProvider]. Empty with no tab.
+final breadcrumbPathProvider = Provider<List<NodePathSegment>>((ref) {
+  // Watch the active node key — changes on tab switch/close
+  final nodeKey = ref.watch(activeNodeKeyProvider);
+  return nodeKey == null ? [] : ref.watch(nodePathProvider(nodeKey));
+});

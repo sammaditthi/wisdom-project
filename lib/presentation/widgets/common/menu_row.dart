@@ -4,14 +4,16 @@ import '../../../core/theme/app_menu_theme.dart';
 import '../../../core/theme/app_typography.dart';
 
 /// A menu row: a glyph and a one-line label, with an optional [note] under it
-/// in small grey text. With [selected] set, the row is one choice of a set,
-/// tinted, bold and ticked when true.
+/// in small grey text. With [selected] set, the row is a choice, tinted, bold
+/// and ticked when true: one of a set, or on or off by itself when [exclusive]
+/// is false.
 class MenuRow extends StatelessWidget {
   final Widget icon;
   final String label;
   final String? note;
   final VoidCallback onSelected;
   final bool? selected;
+  final bool exclusive;
 
   const MenuRow({
     super.key,
@@ -20,6 +22,7 @@ class MenuRow extends StatelessWidget {
     required this.onSelected,
     this.note,
     this.selected,
+    this.exclusive = true,
   });
 
   @override
@@ -41,10 +44,10 @@ class MenuRow extends StatelessWidget {
       trailingIcon: isSelected
           ? Icon(Icons.check, size: 18, color: colorScheme.onPrimaryContainer)
           : null,
-      // A choice is read out like a radio button.
+      // Read out as a radio button, or as a checkbox when not exclusive.
       child: Semantics(
         checked: selected,
-        inMutuallyExclusiveGroup: selected == null ? null : true,
+        inMutuallyExclusiveGroup: selected == null ? null : exclusive,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

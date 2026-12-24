@@ -9,6 +9,7 @@ import '../../../core/utils/responsive_utils.dart';
 import '../../providers/search_provider.dart';
 import '../../providers/search_results_focus_provider.dart';
 import '../../../domain/entities/search/recent_search.dart';
+import '../common/remove_icon_button.dart';
 import 'search_link_button.dart';
 import 'search_section_header.dart';
 import 'search_traversal_policy.dart';
@@ -43,15 +44,13 @@ class _RecentSearchOverlayState extends ConsumerState<RecentSearchOverlay> {
   // row's links line up with the history icons and the ✕ icons.
   static const double _rowStartPadding = 16;
   static const double _rowEndPadding = 24;
-  static const double _closeIconSize = 18;
-  static const _closeDensity = VisualDensity.compact;
 
   /// The ✕ button: its icon plus IconButton's 8px a side. Density lowers
   /// only its 40px minimum (to 32), never the side padding.
-  static const double _closeButtonSize = _closeIconSize + 2 * 8;
+  static const double _closeButtonSize = RemoveIconButton.iconSize + 2 * 8;
 
   /// Icons.close draws its cross 5/24 of its size inside its box.
-  static const double _closeGlyphInset = _closeIconSize * 5 / 24;
+  static const double _closeGlyphInset = RemoveIconButton.iconSize * 5 / 24;
 
   /// Local, so each open starts collapsed.
   bool _expanded = false;
@@ -64,10 +63,13 @@ class _RecentSearchOverlayState extends ConsumerState<RecentSearchOverlay> {
         Theme.of(context).materialTapTargetSize == MaterialTapTargetSize.padded
         ? math.max(
             _closeButtonSize,
-            kMinInteractiveDimension + _closeDensity.baseSizeAdjustment.dx,
+            kMinInteractiveDimension +
+                RemoveIconButton.density.baseSizeAdjustment.dx,
           )
         : _closeButtonSize;
-    return _rowEndPadding + (button - _closeIconSize) / 2 + _closeGlyphInset;
+    return _rowEndPadding +
+        (button - RemoveIconButton.iconSize) / 2 +
+        _closeGlyphInset;
   }
 
   /// Calculate max height based on screen size.
@@ -220,10 +222,7 @@ class _RecentSearchOverlayState extends ConsumerState<RecentSearchOverlay> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: IconButton(
-        icon: const Icon(Icons.close, size: _closeIconSize),
-        color: theme.colorScheme.onSurfaceVariant,
-        visualDensity: _closeDensity,
+      trailing: RemoveIconButton(
         tooltip: l10n.removeRecentSearch,
         onPressed: () {
           ref.read(searchStateProvider.notifier).removeRecentSearch(queryText);
