@@ -724,7 +724,7 @@ page (2).**
 
 **3. An old web tab:** show the reload message for a `ReloadNeededFailure`, from
 a save or a list. Its own `message` is English and names `notes.db`: not for the
-screen.
+screen. A list that fails for any other reason shows *Error loading content*.
 
 #### Strings
 
@@ -753,13 +753,14 @@ screen.
 | Empty Read | Nothing marked as read yet | කියවා අවසන් ලෙස සලකුණු කළ කිසිවක් තවම නොමැත |
 | Under each empty list | Use the bookmark button while reading | කියවන විට පිටු සලකුණු බොත්තම භාවිතා කරන්න |
 | Failed save | Couldn't save. Try again. | සුරැකීමට නොහැකි විය. නැවත උත්සාහ කරන්න. |
+| Failed list | Error loading content | අන්තර්ගතය පූරණය කිරීමේ දෝෂයකි (`errorLoadingContent`) |
 | Old web tab | The app was updated in another tab. Reload this page to continue. | වෙනත් ටැබයක යෙදුම යාවත්කාලීන වී ඇත. ඉදිරියට යාමට මෙම පිටුව නැවත පූරණය කරන්න. |
 
 - The phone's ✕ labels are for long press and screen readers, worded as
   `removeRecentSearch`. Shown to the user, who had no changes.
 - **Always ඉවත් කරන්න, never මකන්න**, as in Recent searches.
 - **Undo is the user's own word.** They agreed to the rest on 2026-12-23, and to
-  the button's two tooltips on 2026-12-24.
+  the button's two tooltips and the failed list's text on 2026-12-24.
 
 **Done when**, on macOS: a sutta and a vagga can be bookmarked, marked *Read
 later* and *Read*, and cleared, from the reader and from the Notes page; *Undo*
