@@ -51,8 +51,8 @@ By the user, 2026-12-14:
 
 - **Short ids.** A new random id is 12 characters, `a`–`z` and `0`–`9`, the
   first a letter (about 62 bits), from `Random.secure()`. Used for highlights,
-  notes and the device id. Ids made from a place (bookmarks, read marks) stay
-  as they are. A UUID is 36 characters, and every sync reads every id
+  notes and the device id. Bookmarks and read marks use the `nodeKey` they
+  mark. A UUID is 36 characters, and every sync reads every id
   (*Weight*). The code comes with its first user, the device id.
 - **How often it syncs is a setting**, *Sync at most every …*
   (*When it runs*).
@@ -233,8 +233,8 @@ go wrong.
 
 A deleted record stays as a short row: its id, time, writer and the delete
 flag. The readable tabs leave it out. A record with a random id leaves one such
-row per delete. One whose id is made from what it marks (a bookmark's place)
-reuses its row. Every row is read on every sync (*Weight*).
+row per delete. One whose id is what it marks (a bookmark's or read mark's
+`nodeKey`) reuses its row. Every row is read on every sync (*Weight*).
 
 Clearing them was tried and dropped (*Ways considered*). A later clearing
 would need its own design, and a layout version bump so that older apps stop
@@ -348,8 +348,7 @@ refusals: `sheet-sync-tests.md`, *What the fake takes on trust*. The choices are
 - **A large write** goes in parts of at most 2 MB, what Google recommends. It
   rejects 10 MB.
 - **Reads** ask for `UNFORMATTED_VALUE`, so `updatedAt` stays a number. An
-  empty cell is null, never `""`: a whole-sutta bookmark is found by
-  `from_entry IS NULL`.
+  empty cell is null, never `""`.
 - **At most 100 ranges a read**, shared by its tabs, so the URL stays short:
   100 rows of `_highlights` make about 4,200 characters, and Google took 16,000
   (2026-12-23). A tab with more is read in one range, from its first wanted row
@@ -539,7 +538,8 @@ refusals: `sheet-sync-tests.md`, *What the fake takes on trust*. The choices are
 - Put a header back that a hand sort moved into the data (*The Google calls*).
 
 **A cell holds at most 50,000 characters**, and one too long fails its whole
-request. The feature keeps its text below that. Bookmarks do; notes must.
+request. The feature keeps its text below that. Bookmarks and read marks do;
+notes must.
 
 **The device**
 

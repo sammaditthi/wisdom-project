@@ -15,8 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Bookmark {
 
- String get id;/// Never a run of paragraphs: [TextPlace.to] is null.
- TextPlace get place; DateTime get created;/// The canon text version [place] was last checked against.
+/// The entry, and the bookmark's id: one bookmark per entry.
+ String get nodeKey; DateTime get created;/// The canon text version the bookmark was made on.
  String get canon;
 /// Create a copy of Bookmark
 /// with the given fields replaced by the non-null parameter values.
@@ -29,20 +29,20 @@ $BookmarkCopyWith<Bookmark> get copyWith => _$BookmarkCopyWithImpl<Bookmark>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as Bookmark;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Bookmark&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.created, _this.created) || other.created == _this.created)&&(identical(other.canon, _this.canon) || other.canon == _this.canon));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Bookmark&&(identical(other.nodeKey, _this.nodeKey) || other.nodeKey == _this.nodeKey)&&(identical(other.created, _this.created) || other.created == _this.created)&&(identical(other.canon, _this.canon) || other.canon == _this.canon));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Bookmark;
-  return Object.hash(runtimeType,_this.id,_this.place,_this.created,_this.canon);
+  return Object.hash(runtimeType,_this.nodeKey,_this.created,_this.canon);
 }
 
 @override
 String toString() {
   final _this = this as Bookmark;
-  return 'Bookmark(id: ${_this.id}, place: ${_this.place}, created: ${_this.created}, canon: ${_this.canon})';
+  return 'Bookmark(nodeKey: ${_this.nodeKey}, created: ${_this.created}, canon: ${_this.canon})';
 }
 
 
@@ -53,11 +53,11 @@ abstract mixin class $BookmarkCopyWith<$Res>  {
   factory $BookmarkCopyWith(Bookmark value, $Res Function(Bookmark) _then) = _$BookmarkCopyWithImpl;
 @useResult
 $Res call({
- String id, TextPlace place, DateTime created, String canon
+ String nodeKey, DateTime created, String canon
 });
 
 
-$TextPlaceCopyWith<$Res> get place;
+
 
 }
 /// @nodoc
@@ -70,25 +70,15 @@ class _$BookmarkCopyWithImpl<$Res>
 
 /// Create a copy of Bookmark
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? place = null,Object? created = null,Object? canon = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? nodeKey = null,Object? created = null,Object? canon = null,}) {
   return _then(Bookmark(
-id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
-as TextPlace,created: null == created ? _self.created : created // ignore: cast_nullable_to_non_nullable
+nodeKey: null == nodeKey ? _self.nodeKey : nodeKey // ignore: cast_nullable_to_non_nullable
+as String,created: null == created ? _self.created : created // ignore: cast_nullable_to_non_nullable
 as DateTime,canon: null == canon ? _self.canon : canon // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
-/// Create a copy of Bookmark
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$TextPlaceCopyWith<$Res> get place {
-  
-  return $TextPlaceCopyWith<$Res>(_self.place, (value) {
-    return _then(_self.copyWith(place: value));
-  });
-}
+
 }
 
 
@@ -170,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  TextPlace place,  DateTime created,  String canon)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String nodeKey,  DateTime created,  String canon)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Bookmark() when $default != null:
-return $default(_that.id,_that.place,_that.created,_that.canon);case _:
+return $default(_that.nodeKey,_that.created,_that.canon);case _:
   return orElse();
 
 }
@@ -191,10 +181,10 @@ return $default(_that.id,_that.place,_that.created,_that.canon);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  TextPlace place,  DateTime created,  String canon)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String nodeKey,  DateTime created,  String canon)  $default,) {final _that = this;
 switch (_that) {
 case _Bookmark():
-return $default(_that.id,_that.place,_that.created,_that.canon);case _:
+return $default(_that.nodeKey,_that.created,_that.canon);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -211,10 +201,10 @@ return $default(_that.id,_that.place,_that.created,_that.canon);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  TextPlace place,  DateTime created,  String canon)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String nodeKey,  DateTime created,  String canon)?  $default,) {final _that = this;
 switch (_that) {
 case _Bookmark() when $default != null:
-return $default(_that.id,_that.place,_that.created,_that.canon);case _:
+return $default(_that.nodeKey,_that.created,_that.canon);case _:
   return null;
 
 }
@@ -225,15 +215,14 @@ return $default(_that.id,_that.place,_that.created,_that.canon);case _:
 /// @nodoc
 
 
-class _Bookmark extends Bookmark {
-  const _Bookmark({required this.id, required this.place, required this.created, required this.canon}): super._();
+class _Bookmark implements Bookmark {
+  const _Bookmark({required this.nodeKey, required this.created, required this.canon});
   
 
-@override final  String id;
-/// Never a run of paragraphs: [TextPlace.to] is null.
-@override final  TextPlace place;
+/// The entry, and the bookmark's id: one bookmark per entry.
+@override final  String nodeKey;
 @override final  DateTime created;
-/// The canon text version [place] was last checked against.
+/// The canon text version the bookmark was made on.
 @override final  String canon;
 
 /// Create a copy of Bookmark
@@ -246,18 +235,18 @@ _$BookmarkCopyWith<_Bookmark> get copyWith => __$BookmarkCopyWithImpl<_Bookmark>
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Bookmark&&(identical(other.id, id) || other.id == id)&&(identical(other.place, place) || other.place == place)&&(identical(other.created, created) || other.created == created)&&(identical(other.canon, canon) || other.canon == canon));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Bookmark&&(identical(other.nodeKey, nodeKey) || other.nodeKey == nodeKey)&&(identical(other.created, created) || other.created == created)&&(identical(other.canon, canon) || other.canon == canon));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,place,created,canon);
+    return Object.hash(runtimeType,nodeKey,created,canon);
 }
 
 @override
 String toString() {
-    return 'Bookmark(id: $id, place: $place, created: $created, canon: $canon)';
+    return 'Bookmark(nodeKey: $nodeKey, created: $created, canon: $canon)';
 }
 
 
@@ -268,11 +257,11 @@ abstract mixin class _$BookmarkCopyWith<$Res> implements $BookmarkCopyWith<$Res>
   factory _$BookmarkCopyWith(_Bookmark value, $Res Function(_Bookmark) _then) = __$BookmarkCopyWithImpl;
 @override @useResult
 $Res call({
- String id, TextPlace place, DateTime created, String canon
+ String nodeKey, DateTime created, String canon
 });
 
 
-@override $TextPlaceCopyWith<$Res> get place;
+
 
 }
 /// @nodoc
@@ -285,26 +274,16 @@ class __$BookmarkCopyWithImpl<$Res>
 
 /// Create a copy of Bookmark
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? place = null,Object? created = null,Object? canon = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? nodeKey = null,Object? created = null,Object? canon = null,}) {
   return _then(_Bookmark(
-id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
-as TextPlace,created: null == created ? _self.created : created // ignore: cast_nullable_to_non_nullable
+nodeKey: null == nodeKey ? _self.nodeKey : nodeKey // ignore: cast_nullable_to_non_nullable
+as String,created: null == created ? _self.created : created // ignore: cast_nullable_to_non_nullable
 as DateTime,canon: null == canon ? _self.canon : canon // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
 
-/// Create a copy of Bookmark
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$TextPlaceCopyWith<$Res> get place {
-  
-  return $TextPlaceCopyWith<$Res>(_self.place, (value) {
-    return _then(_self.copyWith(place: value));
-  });
-}
+
 }
 
 // dart format on

@@ -27,9 +27,9 @@ abstract class EntryRef with _$EntryRef {
   }
 }
 
-/// A place in the text that a bookmark, highlight or note link points at: a
-/// whole sutta, or a run of its paragraphs. The words are kept because BJT has
-/// no fixed paragraph ids (`study-space-design.md`, *A place in the text*).
+/// A place in the text that a highlight or note link points at: a whole sutta,
+/// or a run of its paragraphs. The words are kept because BJT has no fixed
+/// paragraph ids (`study-space-design.md`, *A place in the text*).
 @freezed
 abstract class TextPlace with _$TextPlace {
   const TextPlace._();

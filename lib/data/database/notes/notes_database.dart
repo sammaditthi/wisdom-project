@@ -60,10 +60,7 @@ class NotesDatabase extends GeneratedDatabase {
   Future<T> writeTransaction<T>(Future<T> Function() action) async {
     try {
       return await transaction(() async {
-        final row = await customSelect('PRAGMA user_version').getSingle();
-        if (row.read<int>('user_version') > schemaVersion) {
-          throw const OldTabException();
-        }
+        if (await _fileIsNewer()) throw const OldTabException();
         return action();
       });
     } catch (_) {
@@ -71,6 +68,35 @@ class NotesDatabase extends GeneratedDatabase {
       rethrow;
     }
   }
+
+  Future<bool> _fileIsNewer() async {
+    final row = await customSelect('PRAGMA user_version').getSingle();
+    return row.read<int>('user_version') > schemaVersion;
+  }
+
+  /// Runs [query], a read: throws [OldTabException] when it fails because a
+  /// newer app has changed the tables, and its own error otherwise.
+  Future<T> read<T>(Future<T> Function() query) async {
+    try {
+      return await query();
+    } catch (_) {
+      // Not asked of a file that didn't open: that would only fail again.
+      if (_openedNewer || await _fileIsNewer()) throw const OldTabException();
+      rethrow;
+    }
+  }
+
+  /// What [query] gives now, and again after each change to [table], one the
+  /// sync brings in too. An error doesn't end the stream.
+  Stream<T> watch<T>(NotesTable table, Future<T> Function() query) =>
+      Stream<void>.multi((changes) {
+        // Listens before the first read, so no change falls between the two.
+        final updates = tableUpdates(TableUpdateQuery.onTableName(table.name))
+            .listen(changes.add, onDone: changes.close);
+        changes
+          ..onCancel = updates.cancel
+          ..add(null);
+      }).asyncMap((_) => query());
 
   /// Fires after each edit made on this device, for the sync's scheduler.
   /// Records that arrive from the sheet don't count.
@@ -81,12 +107,17 @@ class NotesDatabase extends GeneratedDatabase {
   /// gives every column in [values]; the row is replaced whole. A delete
   /// blanks the record's own columns, so every device learns of it and no text
   /// is left behind.
+  ///
+  /// Nothing is saved, or synced, when there is no live row to delete, or when
+  /// the live one passes [keepIf]. Checked inside the transaction, so no other
+  /// save or sync falls between the check and the write.
   Future<void> saveEdit(
     NotesTable table,
     String id, {
     required String writer,
     required bool deleted,
     Map<String, Object?> values = const {},
+    bool Function(Map<String, Object?> row)? keepIf,
   }) async {
     assert(
       deleted ||
@@ -94,14 +125,18 @@ class NotesDatabase extends GeneratedDatabase {
               table.columnNames.every(values.containsKey)),
       'An edit gives every column of ${table.name}, not ${values.keys}',
     );
-    await writeTransaction(() async {
-      final kept = await customSelect(
-        'SELECT updated_at FROM ${table.name} WHERE id = ?',
+    final saved = await writeTransaction(() async {
+      final found = await customSelect(
+        'SELECT * FROM ${table.name} WHERE id = ?',
         variables: [Variable.withString(id)],
       ).getSingleOrNull();
+      final kept = found?.data;
+      final live = kept != null && kept['deleted'] == 0;
+      if (deleted && !live) return false;
+      if (live && keepIf != null && keepIf(kept)) return false;
       final stamp = nextStamp(
         DateTime.now().millisecondsSinceEpoch,
-        kept?.data['updated_at'] as int?,
+        kept?['updated_at'] as int?,
       );
       await customStatement(table.upsert, [
         id,
@@ -112,8 +147,9 @@ class NotesDatabase extends GeneratedDatabase {
         for (final column in table.columnNames) deleted ? null : values[column],
       ]);
       notifyUpdates({TableUpdate(table.name)});
+      return true;
     });
-    _edits.add(null);
+    if (saved) _edits.add(null);
   }
 
   @override

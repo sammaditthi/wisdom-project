@@ -92,7 +92,7 @@ extension FailurePatterns on Failure {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( DataLoadFailure value)?  dataLoadFailure,TResult Function( DataParseFailure value)?  dataParseFailure,TResult Function( NotFoundFailure value)?  notFoundFailure,TResult Function( InvalidOperationFailure value)?  invalidOperationFailure,TResult Function( UnexpectedFailure value)?  unexpectedFailure,TResult Function( ApiFailure value)?  apiFailure,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( DataLoadFailure value)?  dataLoadFailure,TResult Function( DataParseFailure value)?  dataParseFailure,TResult Function( NotFoundFailure value)?  notFoundFailure,TResult Function( InvalidOperationFailure value)?  invalidOperationFailure,TResult Function( UnexpectedFailure value)?  unexpectedFailure,TResult Function( ReloadNeededFailure value)?  reloadNeededFailure,TResult Function( ApiFailure value)?  apiFailure,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case DataLoadFailure() when dataLoadFailure != null:
@@ -100,7 +100,8 @@ return dataLoadFailure(_that);case DataParseFailure() when dataParseFailure != n
 return dataParseFailure(_that);case NotFoundFailure() when notFoundFailure != null:
 return notFoundFailure(_that);case InvalidOperationFailure() when invalidOperationFailure != null:
 return invalidOperationFailure(_that);case UnexpectedFailure() when unexpectedFailure != null:
-return unexpectedFailure(_that);case ApiFailure() when apiFailure != null:
+return unexpectedFailure(_that);case ReloadNeededFailure() when reloadNeededFailure != null:
+return reloadNeededFailure(_that);case ApiFailure() when apiFailure != null:
 return apiFailure(_that);case _:
   return orElse();
 
@@ -119,7 +120,7 @@ return apiFailure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( DataLoadFailure value)  dataLoadFailure,required TResult Function( DataParseFailure value)  dataParseFailure,required TResult Function( NotFoundFailure value)  notFoundFailure,required TResult Function( InvalidOperationFailure value)  invalidOperationFailure,required TResult Function( UnexpectedFailure value)  unexpectedFailure,required TResult Function( ApiFailure value)  apiFailure,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( DataLoadFailure value)  dataLoadFailure,required TResult Function( DataParseFailure value)  dataParseFailure,required TResult Function( NotFoundFailure value)  notFoundFailure,required TResult Function( InvalidOperationFailure value)  invalidOperationFailure,required TResult Function( UnexpectedFailure value)  unexpectedFailure,required TResult Function( ReloadNeededFailure value)  reloadNeededFailure,required TResult Function( ApiFailure value)  apiFailure,}){
 final _that = this;
 switch (_that) {
 case DataLoadFailure():
@@ -127,7 +128,8 @@ return dataLoadFailure(_that);case DataParseFailure():
 return dataParseFailure(_that);case NotFoundFailure():
 return notFoundFailure(_that);case InvalidOperationFailure():
 return invalidOperationFailure(_that);case UnexpectedFailure():
-return unexpectedFailure(_that);case ApiFailure():
+return unexpectedFailure(_that);case ReloadNeededFailure():
+return reloadNeededFailure(_that);case ApiFailure():
 return apiFailure(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -142,7 +144,7 @@ return apiFailure(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( DataLoadFailure value)?  dataLoadFailure,TResult? Function( DataParseFailure value)?  dataParseFailure,TResult? Function( NotFoundFailure value)?  notFoundFailure,TResult? Function( InvalidOperationFailure value)?  invalidOperationFailure,TResult? Function( UnexpectedFailure value)?  unexpectedFailure,TResult? Function( ApiFailure value)?  apiFailure,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( DataLoadFailure value)?  dataLoadFailure,TResult? Function( DataParseFailure value)?  dataParseFailure,TResult? Function( NotFoundFailure value)?  notFoundFailure,TResult? Function( InvalidOperationFailure value)?  invalidOperationFailure,TResult? Function( UnexpectedFailure value)?  unexpectedFailure,TResult? Function( ReloadNeededFailure value)?  reloadNeededFailure,TResult? Function( ApiFailure value)?  apiFailure,}){
 final _that = this;
 switch (_that) {
 case DataLoadFailure() when dataLoadFailure != null:
@@ -150,7 +152,8 @@ return dataLoadFailure(_that);case DataParseFailure() when dataParseFailure != n
 return dataParseFailure(_that);case NotFoundFailure() when notFoundFailure != null:
 return notFoundFailure(_that);case InvalidOperationFailure() when invalidOperationFailure != null:
 return invalidOperationFailure(_that);case UnexpectedFailure() when unexpectedFailure != null:
-return unexpectedFailure(_that);case ApiFailure() when apiFailure != null:
+return unexpectedFailure(_that);case ReloadNeededFailure() when reloadNeededFailure != null:
+return reloadNeededFailure(_that);case ApiFailure() when apiFailure != null:
 return apiFailure(_that);case _:
   return null;
 
@@ -168,14 +171,15 @@ return apiFailure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String message,  Object? error)?  dataLoadFailure,TResult Function( String message,  Object? error)?  dataParseFailure,TResult Function( String message)?  notFoundFailure,TResult Function( String message)?  invalidOperationFailure,TResult Function( String message,  Object? error)?  unexpectedFailure,TResult Function( String message,  ApiErrorType type,  Object? error)?  apiFailure,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String message,  Object? error)?  dataLoadFailure,TResult Function( String message,  Object? error)?  dataParseFailure,TResult Function( String message)?  notFoundFailure,TResult Function( String message)?  invalidOperationFailure,TResult Function( String message,  Object? error)?  unexpectedFailure,TResult Function( String message)?  reloadNeededFailure,TResult Function( String message,  ApiErrorType type,  Object? error)?  apiFailure,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case DataLoadFailure() when dataLoadFailure != null:
 return dataLoadFailure(_that.message,_that.error);case DataParseFailure() when dataParseFailure != null:
 return dataParseFailure(_that.message,_that.error);case NotFoundFailure() when notFoundFailure != null:
 return notFoundFailure(_that.message);case InvalidOperationFailure() when invalidOperationFailure != null:
 return invalidOperationFailure(_that.message);case UnexpectedFailure() when unexpectedFailure != null:
-return unexpectedFailure(_that.message,_that.error);case ApiFailure() when apiFailure != null:
+return unexpectedFailure(_that.message,_that.error);case ReloadNeededFailure() when reloadNeededFailure != null:
+return reloadNeededFailure(_that.message);case ApiFailure() when apiFailure != null:
 return apiFailure(_that.message,_that.type,_that.error);case _:
   return orElse();
 
@@ -194,14 +198,15 @@ return apiFailure(_that.message,_that.type,_that.error);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String message,  Object? error)  dataLoadFailure,required TResult Function( String message,  Object? error)  dataParseFailure,required TResult Function( String message)  notFoundFailure,required TResult Function( String message)  invalidOperationFailure,required TResult Function( String message,  Object? error)  unexpectedFailure,required TResult Function( String message,  ApiErrorType type,  Object? error)  apiFailure,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String message,  Object? error)  dataLoadFailure,required TResult Function( String message,  Object? error)  dataParseFailure,required TResult Function( String message)  notFoundFailure,required TResult Function( String message)  invalidOperationFailure,required TResult Function( String message,  Object? error)  unexpectedFailure,required TResult Function( String message)  reloadNeededFailure,required TResult Function( String message,  ApiErrorType type,  Object? error)  apiFailure,}) {final _that = this;
 switch (_that) {
 case DataLoadFailure():
 return dataLoadFailure(_that.message,_that.error);case DataParseFailure():
 return dataParseFailure(_that.message,_that.error);case NotFoundFailure():
 return notFoundFailure(_that.message);case InvalidOperationFailure():
 return invalidOperationFailure(_that.message);case UnexpectedFailure():
-return unexpectedFailure(_that.message,_that.error);case ApiFailure():
+return unexpectedFailure(_that.message,_that.error);case ReloadNeededFailure():
+return reloadNeededFailure(_that.message);case ApiFailure():
 return apiFailure(_that.message,_that.type,_that.error);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -216,14 +221,15 @@ return apiFailure(_that.message,_that.type,_that.error);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String message,  Object? error)?  dataLoadFailure,TResult? Function( String message,  Object? error)?  dataParseFailure,TResult? Function( String message)?  notFoundFailure,TResult? Function( String message)?  invalidOperationFailure,TResult? Function( String message,  Object? error)?  unexpectedFailure,TResult? Function( String message,  ApiErrorType type,  Object? error)?  apiFailure,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String message,  Object? error)?  dataLoadFailure,TResult? Function( String message,  Object? error)?  dataParseFailure,TResult? Function( String message)?  notFoundFailure,TResult? Function( String message)?  invalidOperationFailure,TResult? Function( String message,  Object? error)?  unexpectedFailure,TResult? Function( String message)?  reloadNeededFailure,TResult? Function( String message,  ApiErrorType type,  Object? error)?  apiFailure,}) {final _that = this;
 switch (_that) {
 case DataLoadFailure() when dataLoadFailure != null:
 return dataLoadFailure(_that.message,_that.error);case DataParseFailure() when dataParseFailure != null:
 return dataParseFailure(_that.message,_that.error);case NotFoundFailure() when notFoundFailure != null:
 return notFoundFailure(_that.message);case InvalidOperationFailure() when invalidOperationFailure != null:
 return invalidOperationFailure(_that.message);case UnexpectedFailure() when unexpectedFailure != null:
-return unexpectedFailure(_that.message,_that.error);case ApiFailure() when apiFailure != null:
+return unexpectedFailure(_that.message,_that.error);case ReloadNeededFailure() when reloadNeededFailure != null:
+return reloadNeededFailure(_that.message);case ApiFailure() when apiFailure != null:
 return apiFailure(_that.message,_that.type,_that.error);case _:
   return null;
 
@@ -569,6 +575,74 @@ class _$UnexpectedFailureCopyWithImpl<$Res>
   return _then(UnexpectedFailure(
 message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String,error: freezed == error ? _self.error : error ,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ReloadNeededFailure extends Failure {
+  const ReloadNeededFailure({required this.message}): super._();
+  
+
+@override final  String message;
+
+/// Create a copy of Failure
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ReloadNeededFailureCopyWith<ReloadNeededFailure> get copyWith => _$ReloadNeededFailureCopyWithImpl<ReloadNeededFailure>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ReloadNeededFailure&&(identical(other.message, message) || other.message == message));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,message);
+}
+
+@override
+String toString() {
+    return 'Failure.reloadNeededFailure(message: $message)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ReloadNeededFailureCopyWith<$Res> implements $FailureCopyWith<$Res> {
+  factory $ReloadNeededFailureCopyWith(ReloadNeededFailure value, $Res Function(ReloadNeededFailure) _then) = _$ReloadNeededFailureCopyWithImpl;
+@override @useResult
+$Res call({
+ String message
+});
+
+
+
+
+}
+/// @nodoc
+class _$ReloadNeededFailureCopyWithImpl<$Res>
+    implements $ReloadNeededFailureCopyWith<$Res> {
+  _$ReloadNeededFailureCopyWithImpl(this._self, this._then);
+
+  final ReloadNeededFailure _self;
+  final $Res Function(ReloadNeededFailure) _then;
+
+/// Create a copy of Failure
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? message = null,}) {
+  return _then(ReloadNeededFailure(
+message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 

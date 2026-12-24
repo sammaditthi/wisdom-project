@@ -23,9 +23,6 @@ const _headings = [
   'deleted',
   'created',
   'nodeKey',
-  'from',
-  'lang',
-  'words',
   'canon',
   'date',
   'sutta',
@@ -39,18 +36,48 @@ const _version = SyncVersion(1765000000000, 'phone');
 /// 17 November 2026, 6 pm, wherever this runs.
 final _created = DateTime(2026, 11, 17, 18).millisecondsSinceEpoch;
 
-/// A paragraph of the Brahmajālasutta, as `notes.db` holds its bookmark.
-SyncRecord _bookmark({
-  Object? created,
+/// The Brahmajālasutta's bookmark, as `notes.db` holds it.
+SyncRecord _bookmark({Object? created, String nodeKey = 'dn-1-1'}) =>
+    SyncRecord(
+      id: 'b1',
+      version: _version,
+      deleted: false,
+      cells: [created ?? _created, nodeKey, '2026-10-19'],
+    );
+
+/// A table whose records have a place in the text, as highlights will.
+const _placesTable = NotesTable(
+  name: 'places',
+  tab: _tab,
+  dateColumn: 'created',
+  columns: [
+    ('created', 'INTEGER'),
+    ('node_key', 'TEXT'),
+    ('from_entry', 'TEXT'),
+    ('lang', 'TEXT'),
+    ('canon', 'TEXT'),
+  ],
+  sheetColumns: [
+    ('created', 'created'),
+    ('nodeKey', 'node_key'),
+    ('from', 'from_entry'),
+    ('lang', 'lang'),
+    ('canon', 'canon'),
+    ('link', null),
+    ('tipitaka.lk', null),
+  ],
+);
+
+/// A paragraph of the Brahmajālasutta, in [_placesTable].
+SyncRecord _place({
   String nodeKey = 'dn-1-1',
   String? from = '0.6',
   String? lang = 'pi',
-  String? words = 'එවං මෙ සුතං',
 }) => SyncRecord(
-  id: 'b1',
+  id: 'p1',
   version: _version,
   deleted: false,
-  cells: [created ?? _created, nodeKey, from, lang, words, '2026-10-19'],
+  cells: [_created, nodeKey, from, lang, '2026-10-19'],
 );
 
 void main() {
@@ -95,7 +122,7 @@ void main() {
       }))[_tab]![0];
 
   group('written', () {
-    test('a paragraph: the bookmark, then what a person reads', () async {
+    test('a sutta: the bookmark, then what a person reads', () async {
       await write(_bookmark());
 
       expect(row(), {
@@ -104,30 +131,43 @@ void main() {
         'writer': 'phone',
         'created': _created,
         'nodeKey': 'dn-1-1',
-        'from': '0.6',
-        'lang': 'pi',
-        'words': 'එවං මෙ සුතං',
         'canon': '2026-10-19',
         'date': 46343.75,
         // Pali names in plain letters, which a search can find.
         'sutta': 'බ්රහ්මජාලසුත්තං',
         'path': 'සුත්තපිටක › දීඝනිකාය › සීලක්ඛන්ධවග්ගො',
-        'link': 'https://sammaditthi.net/tipitaka/dn-1-1?e=0.6',
-        'tipitaka.lk': 'https://tipitaka.lk/dn-1-1/0-6/pali',
+        'link': 'https://sammaditthi.net/tipitaka/dn-1-1',
+        'tipitaka.lk': 'https://tipitaka.lk/dn-1-1',
       });
     });
 
-    test('a whole sutta links to the sutta, not a paragraph', () async {
-      await write(_bookmark(from: null, lang: null, words: null));
+    test('a read mark: its status, and the date it was set', () async {
+      google = FakeGoogle(['_reading']);
+      await sheetOf(notesTables).write(
+        SheetWrite(
+          records: {
+            '_reading': {
+              0: SyncRecord(
+                id: 'dn-1',
+                version: _version,
+                deleted: false,
+                cells: ['dn-1', 'later', _created, '2026-10-19'],
+              ),
+            },
+          },
+          blanks: const {},
+        ),
+      );
 
-      expect(row()['link'], 'https://sammaditthi.net/tipitaka/dn-1-1');
-      expect(row()['tipitaka.lk'], 'https://tipitaka.lk/dn-1-1');
-    });
-
-    test('a paragraph picked on the Sinhala side opens on that side', () async {
-      await write(_bookmark(lang: 'si'));
-
-      expect(row()['tipitaka.lk'], 'https://tipitaka.lk/dn-1-1/0-6/sinh');
+      expect(google.tabs['_reading']!.rows[1], [
+        ...['dn-1', 1765000000000, 'phone', null],
+        ...['dn-1', 'later', _created, '2026-10-19'],
+        46343.75,
+        'සීලක්ඛන්ධවග්ගො',
+        'සුත්තපිටක › දීඝනිකාය',
+        'https://sammaditthi.net/tipitaka/dn-1',
+        'https://tipitaka.lk/dn-1',
+      ]);
     });
 
     test('a short sutta that shares a page links to that page', () async {
@@ -135,14 +175,14 @@ void main() {
 
       expect(
         row()['link'],
-        'https://sammaditthi.net/tipitaka/sn-1-1-1-2?e=0.6#sn-1-1-1-3',
+        'https://sammaditthi.net/tipitaka/sn-1-1-1-2#sn-1-1-1-3',
       );
       // Every sutta has an address of its own there.
-      expect(row()['tipitaka.lk'], 'https://tipitaka.lk/sn-1-1-1-3/0-6/pali');
+      expect(row()['tipitaka.lk'], 'https://tipitaka.lk/sn-1-1-1-3');
     });
 
     test('a pitaka has nothing above it, so no path', () async {
-      await write(_bookmark(nodeKey: 'anya', from: null, lang: null));
+      await write(_bookmark(nodeKey: 'anya'));
 
       expect(row()['sutta'], isNotNull);
       expect(row(), isNot(contains('path')));
@@ -166,7 +206,7 @@ void main() {
         await write(_bookmark(nodeKey: 'dn-99-1'));
 
         expect(row(), containsPair('nodeKey', 'dn-99-1'));
-        expect(row(), containsPair('words', 'එවං මෙ සුතං'));
+        expect(row(), containsPair('canon', '2026-10-19'));
         for (final heading in ['sutta', 'path', 'link', 'tipitaka.lk']) {
           expect(row(), isNot(contains(heading)));
         }
@@ -219,6 +259,42 @@ void main() {
     });
   });
 
+  // No table has these columns until highlights are built.
+  group('a record with a place in the text', () {
+    late SheetApi sheet;
+    setUp(() => sheet = sheetOf([_placesTable]));
+
+    /// The two links, the last cells of the row.
+    List<Object?> links() => google.tabs[_tab]!.rows[1].sublist(9);
+
+    test('links to its paragraph, on the side it was picked', () async {
+      await write(_place(), to: sheet);
+      expect(links(), [
+        'https://sammaditthi.net/tipitaka/dn-1-1?e=0.6',
+        'https://tipitaka.lk/dn-1-1/0-6/pali',
+      ]);
+
+      await write(_place(lang: 'si'), to: sheet);
+      expect(links().last, 'https://tipitaka.lk/dn-1-1/0-6/sinh');
+    });
+
+    test('in a short sutta that shares a page links to that page', () async {
+      await write(_place(nodeKey: 'sn-1-1-1-3'), to: sheet);
+
+      expect(links(), [
+        'https://sammaditthi.net/tipitaka/sn-1-1-1-2?e=0.6#sn-1-1-1-3',
+        'https://tipitaka.lk/sn-1-1-1-3/0-6/pali',
+      ]);
+    });
+
+    test('for a whole sutta keeps its paragraph blank', () async {
+      final whole = _place(from: null, lang: null);
+      await write(whole, to: sheet);
+
+      expect((await readBack(from: sheet))!.cells, whole.cells);
+    });
+  });
+
   group('when the tree can\'t load', () {
     test('nothing is written, and the next try writes it all', () async {
       final sheet = sheetOf(notesTables, treeFailures: 1);
@@ -236,7 +312,7 @@ void main() {
           id: 'b1',
           version: _version,
           deleted: true,
-          cells: [null, null, null, null, null, null],
+          cells: [null, null, null],
         ),
         to: sheetOf(notesTables, treeFailures: 1),
       );
@@ -258,26 +334,13 @@ void main() {
       expect(read.cells, written.cells);
     });
 
-    test('a whole sutta keeps its paragraph blank', () async {
-      await write(_bookmark(from: null, lang: null, words: null));
-
-      expect((await readBack())!.cells, [
-        _created,
-        'dn-1-1',
-        null,
-        null,
-        null,
-        '2026-10-19',
-      ]);
-    });
-
     test('a delete is still one', () async {
       await write(
         const SyncRecord(
           id: 'b1',
           version: _version,
           deleted: true,
-          cells: [null, null, null, null, null, null],
+          cells: [null, null, null],
         ),
       );
 
@@ -296,6 +359,7 @@ void main() {
       final table = NotesTable(
         name: bookmarksTable.name,
         tab: _tab,
+        dateColumn: bookmarksTable.dateColumn,
         columns: [...bookmarksTable.columns, ('colour', 'TEXT')],
         sheetColumns: [...bookmarksTable.sheetColumns, ('colour', 'colour')],
       );
@@ -317,6 +381,7 @@ void main() {
       final table = NotesTable(
         name: bookmarksTable.name,
         tab: _tab,
+        dateColumn: bookmarksTable.dateColumn,
         columns: [...bookmarksTable.columns, ('colour', 'TEXT')],
         sheetColumns: bookmarksTable.sheetColumns,
       );

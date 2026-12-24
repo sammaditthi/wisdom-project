@@ -2,21 +2,19 @@ import 'package:dartz/dartz.dart';
 
 import '../entities/failure.dart';
 import '../entities/study/bookmark.dart';
-import '../entities/study/text_place.dart';
 
 /// The person's bookmarks, kept on this device and synced to their sheet.
 abstract class BookmarkRepository {
-  /// Every bookmark, newest first.
-  Future<Either<Failure, List<Bookmark>>> getBookmarks();
+  /// Every bookmark, newest first: now, and again after each change, one the
+  /// sync brings in too. A failed read doesn't end the stream.
+  Stream<Either<Failure, List<Bookmark>>> watchBookmarks();
 
-  /// The bookmarks in the sutta [nodeKey]: on the sutta, or on one of its
-  /// paragraphs.
-  Future<Either<Failure, List<Bookmark>>> getBookmarksIn(String nodeKey);
+  /// Bookmarks the tree entry [nodeKey]. One already there keeps its date.
+  Future<Either<Failure, Unit>> addBookmark(String nodeKey);
 
-  /// Bookmarks [place], a sutta or one paragraph. A place already bookmarked
-  /// returns that bookmark, unchanged.
-  Future<Either<Failure, Bookmark>> addBookmark(TextPlace place);
+  /// Removes the bookmark here, and on every device once it syncs.
+  Future<Either<Failure, Unit>> removeBookmark(String nodeKey);
 
-  /// Removes [bookmark] here, and on every device once it syncs.
-  Future<Either<Failure, Unit>> removeBookmark(Bookmark bookmark);
+  /// Puts [bookmark] back as it was, with its old date: *Undo*.
+  Future<Either<Failure, Unit>> putBack(Bookmark bookmark);
 }

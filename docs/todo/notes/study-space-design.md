@@ -3,7 +3,7 @@
 Started 2026-11-15 as the sync design. Rewritten 2026-11-17 to cover the whole
 study space. The sync moved to its own doc, `sheet-sync-design.md`, on
 2026-12-14. The first screens were designed with the user on 2026-12-23. Built
-so far: the sync, and the data side of bookmarks (*Handover*).
+so far: the sync, and the data side of bookmarks and read marks (*Handover*).
 
 **Status: draft.** *Who does what* and *Bookmarks, Read later and Read* are
 agreed. The user's other decisions are under *Decided* (Part 2). Everything else
@@ -82,13 +82,13 @@ other.
 
 ### On the Notes page
 
-Three tabs with counts: *Bookmarks*, *Read later*, *Read*. Highlights and Notes
-join them in later phases. Newest first. A row shows the name, the path and the
-date. Tapping it opens the text in a new reader tab.
+Three tabs: *Bookmarks*, *Read later*, *Read*, by name only, with no counts.
+Highlights and Notes join them in later phases. Newest first. A row shows the
+name, the path and the date. Tapping it opens the text in a new reader tab.
 
 ```
- Bookmarks 5   Read later 3   Read 42
- ───────────  ════════════  ─────────
+ Bookmarks    Read later    Read
+ ─────────   ════════════   ────
  මෙත්ත සූත්‍රය                              ( Mark as read )  Remove
  සූත්‍ර පිටකය › කුදුගත් සඟිය › …
  2 hours ago
@@ -292,6 +292,7 @@ By the user, 2026-12-23:
 - **Bookmarks, Read later and Read are built together.**
 - **The Notes page's actions**, their order and weight, and the wording
   (*Strings*).
+- **No counts on the Notes page's tabs.**
 
 ## `notes.db`
 
@@ -404,8 +405,6 @@ Every data tab starts with the sync's four columns,
 - **`date`** is `created`, or `since`, as a sheet date on the clock of the
   device that wrote the row, so formulas can group by month. `created` and
   `since` are milliseconds.
-- **`_bookmarks` is built with `from`, `lang` and `words` too**, from when a
-  bookmark could be a paragraph. They go (*Start here*).
 - **`sutta`** is the entry's Pali name in plain letters, as `tree.json` has it.
   **`path`** is the names above it, from the piṭaka down, joined by
   ` › `. "Read by book" takes the book from `path`: its second name or, when it
@@ -513,9 +512,11 @@ tab has migrated `notes.db`, the old tab would write with the old tables.
   it throws, because if it returned, Drift would set the version back. It also
   remembers why, because on web the error crosses Drift's worker and loses its
   type. So `writeTransaction` throws `OldTabException` here too.
-- **Reads in such a tab fail with Drift's own error**, and so does adding a
-  bookmark, which looks its place up first. The screens must show the reload
-  message for these too.
+- **Reads in an old tab** go on working while the tables they read still fit.
+  Built: when one fails, `NotesDatabase.read` checks the version too, and throws
+  `OldTabException` if the file is newer.
+- **The screens get one failure for all of these:** `ReloadNeededFailure`, from
+  a save and from a list. They show the reload message (*Strings*).
 - **For the first migration** (drift 2.35.0, checked 2026-12-16):
   - Drift writes `user_version` only after the migration has committed. Set it
     inside the migration's own transaction too, or an old tab can save in
@@ -604,26 +605,34 @@ Notes:
 
 ## Handover
 
-**2026-12-23 — the first screens are designed, and nothing of them is built.**
-The design is Part 1, *Bookmarks, Read later and Read*. What to do is *Start
-here*, below.
+**2026-12-24 — the data behind the first screens is built, and the screens are
+next.** Their design is Part 1, *Bookmarks, Read later and Read*. What to do is
+*Start here*, below.
 
-**Built before that**, on `feat/study-space`, and tested (`sheet-sync-tests.md`,
-*What is covered*):
+**Built**, on `feat/study-space`, and tested (`sheet-sync-tests.md`, *What is
+covered*):
 
 - **The flag:** `kEnableStudySpace` (`lib/core/constants/feature_flags.dart`),
   on in the macOS app and the web dev deploy (`ENABLE_STUDY_SPACE` in
   `scripts/app/web/deploy.sh`). Nothing checks it yet: no screen.
 - **`notes.db`:** `lib/data/database/notes/`: `notes_database.dart`, its
-  tables in `notes_tables.dart` (bookmarks only, schema version 1) and the
-  `SyncStore` in `notes_sync_store.dart`. `NotesDatabase.saveEdit` stamps and
-  saves every local edit, and `edits` tells the scheduler.
+  tables in `notes_tables.dart` (bookmarks and read marks, schema version 1)
+  and the `SyncStore` in `notes_sync_store.dart`. `NotesDatabase.saveEdit`
+  stamps and saves every local edit, and `edits` tells the scheduler. `watch`
+  reads a list again after every change, the sync's too.
 - **The device id and new ids:** `lib/data/sync/device_id*.dart`,
   `record_id.dart`.
-- **Bookmarks:** `TextPlace`, `EntryRef` and `Bookmark`
-  (`lib/domain/entities/study/`), `BookmarkRepository` and its implementation,
-  providers in `lib/presentation/providers/study_space_provider.dart`. Built for
-  paragraphs too, so they need trimming (*Start here*).
+- **Bookmarks and read marks:** `Bookmark` and `ReadMark`
+  (`lib/domain/entities/study/`), a repository each, and providers in
+  `lib/presentation/providers/study_space_provider.dart`. The repositories are
+  thin: `NotesRecords` (`notes_records.dart`) holds what they share, and
+  highlights can use it. `putBack` is *Undo*: the old date, with a new sync
+  stamp.
+- **For highlights, not used yet:** `TextPlace` and `EntryRef`, the paragraph
+  links in `NotesSheetApi`, and `NotesTable.indexes`.
+- **Shared pieces for the screens** (*Start here*): `CategoryTabBar`,
+  `RemoveIconButton`, `relativeTime`, `nodePathProvider` and
+  `MenuRow.exclusive`.
 - **The canon version:** `canonVersion`
   (`lib/core/constants/canon_version.dart`), written by the canon sync.
 - **The scheduler:** `lib/data/sync/sync_scheduler.dart`, with its fixed
@@ -634,7 +643,7 @@ here*, below.
   and once by hand on a real sheet (2026-12-23). Nothing creates it yet: it
   needs a spreadsheet's id and a token function. `SyncNeedsPerson.step` says
   what the sync line must ask.
-- **A bookmark as a sheet row:** `NotesSheetApi`
+- **A record as a sheet row:** `NotesSheetApi`
   (`lib/data/database/notes/notes_sheet_api.dart`), around `GoogleSheetApi`
   (*Data columns*). Nothing creates it yet. Give it
   `navigationTreeRepositoryProvider` and `linkBaseUrlProvider`. Not
@@ -669,48 +678,35 @@ here*, below.
 ### Start here: the marks and the Notes page
 
 The look and the behaviour are agreed (Part 1, *Bookmarks, Read later and
-Read*). No Google needed. **Next step: a build plan, for the user to approve.**
+Read*), and so is the build plan. No Google needed. The data and the shared
+pieces are built. **Next step: the reader's button.**
 
-**1. The data**
-
-- **Trim bookmarks to tree entries.** `Bookmark` holds a `nodeKey` instead of a
-  `TextPlace`, and its id is the `nodeKey`. `bookmarksTable` drops
-  `from_entry`, `lang` and `words`, in `columns` and `sheetColumns`. Schema
-  version 1 can change in place: no app has opened `notes.db` yet. Keep
-  `TextPlace` and `EntryRef`: highlights use them.
-- **Add read marks:** a `ReadMark` entity (`nodeKey`, status, `since`), its
-  table in `notesTables` for the `_reading` tab, and a repository. `NotesSheetApi`
-  fills `date` from `created` only. Read marks need `since`.
-- **Streams, not one read.** The button and the lists follow every change. Watch
-  Drift's `tableUpdates` on the table: `NotesDatabase.edits` misses what the
-  sync brings in.
-- **A way to put a mark back as it was**, for *Undo*. `addBookmark` sets a new
-  `created`, so the row would jump to the top. Undoing *Mark as read* brings
-  back *Read later* with its old date.
-
-**2. The reader**
+**1. The reader**
 
 - **The button:** `ReaderActionToolbar` (`reader_action_buttons.dart`), with
   `DismissibleMenuAnchor` and `MenuRow` as the Layout button. It marks
   `activeNodeKeyProvider`. Icons: `bookmark` / `bookmark_border`, `schedule`,
-  `check_circle_outline`.
-- **`MenuRow`'s `selected` is read out as a radio button.** These rows are on or
-  off, so a screen reader needs a checkbox.
+  `check_circle_outline`. Left out when no text is open.
+- **The rows are on or off**, so give `MenuRow` `exclusive: false`: a screen
+  reader then says checkbox, not radio button.
+- **No *Undo* message here**, since the menu itself undoes it. A failed save
+  does show one.
 - **On a 360px phone** the full toolbar shrinks to about 84%, by the `FittedBox`
   it already sits in.
 
-**3. The Notes page**
+**2. The Notes page**
 
 - **The section:** `AppSection.notes` and a blank `NotesScreen` exist, hidden.
   Add it to `_navSections` in `app_shell.dart` behind `kEnableStudySpace`. Gate
   the screen itself too, as Home is: the shell builds every section, so an
   ungated one opens `notes.db` where the flag is off.
 - **The column** is Home's: centred, at most 720 wide.
-- **Share rather than copy:** the search results' tab bar and count badge
-  (`search_results_panel.dart`), `SearchLinkButton` for *Remove* and *Clear*,
-  the ✕ of `recent_search_overlay.dart`, and `_relativeTime` in
-  `chat_history_panel.dart`.
-- **Names and paths** follow Content Language, through `formatNodeLabel`.
+- **Shared with the rest of the app:** `CategoryTabBar`, `RemoveIconButton` and
+  `relativeTime`. *Remove* and *Clear* use `SearchLinkButton`: move it to
+  `widgets/common/` then.
+- **Names and paths** come from `nodePathProvider`, in the Content Language. It
+  is empty until the tree loads, so the list waits for the tree.
+- **A message with *Undo* needs `persist: false`**, or it stays up until tapped.
 - **Text or icons:** `ResponsiveUtils.isMobile`.
 - **Opening a row:** `openTipitakaLinkProvider`. It also switches to the Reader.
   Every open makes a new tab today
@@ -718,9 +714,9 @@ Read*). No Google needed. **Next step: a build plan, for the user to approve.**
 - **A mark whose `nodeKey` this app's canon doesn't know** shows the key as its
   name and doesn't open. *(my call)*
 
-**4. An old web tab:** a save fails with `OldTabException` inside the `Failure`,
-and a read with Drift's own error. Both must show the reload message (*An old
-tab*).
+**3. An old web tab:** show the reload message for a `ReloadNeededFailure`, from
+a save or a list. Its own `message` is English and names `notes.db`: not for the
+screen.
 
 #### Strings
 
@@ -737,12 +733,22 @@ tab*).
 | Phone ✕, Bookmarks | Remove from bookmarks | පිටු සලකුණුවලින් ඉවත් කරන්න |
 | Phone ✕, Read later | Remove from Read later | පසුව කියවීමට ලැයිස්තුවෙන් ඉවත් කරන්න |
 | Phone ✕, Read | Remove from Read | කියවා අවසන් ලැයිස්තුවෙන් ඉවත් කරන්න |
+| Every message's button | Undo | පෙර පරිදි |
+| Message | Bookmark removed | පිටු සලකුණ ඉවත් විය |
+| Message | Marked as read | කියවා අවසන් ලෙස සලකුණු විය |
+| Message | Removed from Read later | පසුව කියවීමට ලැයිස්තුවෙන් ඉවත් විය |
+| Message | Removed from Read | කියවා අවසන් ලැයිස්තුවෙන් ඉවත් විය |
+| Empty Bookmarks | No bookmarks yet | තවම පිටු සලකුණු නොමැත |
+| Empty Read later | Nothing to read later yet | පසුව කියවීමට තවම කිසිවක් නොමැත |
+| Empty Read | Nothing marked as read yet | කියවා අවසන් ලෙස සලකුණු කළ කිසිවක් තවම නොමැත |
+| Under each empty list | Use the bookmark button while reading | කියවන විට පිටු සලකුණු බොත්තම භාවිතා කරන්න |
+| Failed save | Couldn't save. Try again. | සුරැකීමට නොහැකි විය. නැවත උත්සාහ කරන්න. |
+| Old web tab | The app was updated in another tab. Reload this page to continue. | වෙනත් ටැබයක යෙදුම යාවත්කාලීන වී ඇත. ඉදිරියට යාමට මෙම පිටුව නැවත පූරණය කරන්න. |
 
 - The phone's ✕ labels are for long press and screen readers, worded as
   `removeRecentSearch`. Shown to the user, who had no changes.
 - **Always ඉවත් කරන්න, never මකන්න**, as in Recent searches.
-- **Still to word with the user:** the *Undo* messages, an empty list, and the
-  reload message.
+- **Undo is the user's own word.** They agreed to the rest on 2026-12-23.
 
 **Done when**, on macOS: a sutta and a vagga can be bookmarked, marked *Read
 later* and *Read*, and cleared, from the reader and from the Notes page; *Undo*
@@ -750,5 +756,5 @@ puts a row back where it was; the button and the lists follow at once and
 survive a restart; tapping a row opens the text; it holds in light and dark, at
 phone width, and in both languages; and nothing shows with the flag off.
 
-**Then:** update the bookmark tests that cover paragraphs, and what
-`sheet-sync-design.md` and `sheet-sync-tests.md` say about them.
+**Then:** give the integration tests empty lists in place of the marks. On macOS
+the flag is on, so they would open the real `notes.db`.

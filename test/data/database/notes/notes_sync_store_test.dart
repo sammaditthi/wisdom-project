@@ -49,7 +49,7 @@ void main() {
       ),
     );
 
-    expect(kept!.cells, [1765000000000, 'dn-1-1', null, null, null, null]);
+    expect(kept!.cells, [1765000000000, 'dn-1-1', null]);
   });
 
   test('a shorter row replaces a longer one whole', () async {
@@ -58,7 +58,7 @@ void main() {
         id: 'dn-1-1',
         version: SyncVersion(1765000000000, 'laptop'),
         deleted: false,
-        cells: [1765000000000, 'dn-1-1', '0.6', 'pi', 'එවං', '2026-10-19'],
+        cells: [1765000000000, 'dn-1-1', '2026-10-19'],
       ),
     );
     final kept = await keep(
@@ -70,7 +70,7 @@ void main() {
       ),
     );
 
-    expect(kept!.cells, [1765000000000, 'dn-1-1', null, null, null, null]);
+    expect(kept!.cells, [1765000000000, 'dn-1-1', null]);
   });
 
   test('a delete keeps no text, even when the row still holds some', () async {
@@ -79,7 +79,7 @@ void main() {
         id: 'dn-1-1',
         version: SyncVersion(1765000000000, 'laptop'),
         deleted: true,
-        cells: [1765000000000, 'dn-1-1', null, 'pi', 'එවං මෙ සුතං'],
+        cells: [1765000000000, 'dn-1-1', '2026-10-19'],
       ),
     );
 

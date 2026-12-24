@@ -9,24 +9,21 @@ import 'package:the_wisdom_project/data/database/notes/notes_tables.dart';
 import 'package:the_wisdom_project/data/sync/sheet_api.dart';
 import 'package:the_wisdom_project/data/sync/sync_record.dart';
 
-const _id = 'dn-1-1@0.6';
+const _id = 'dn-1-1';
 
-Map<String, Object?> _values({String words = 'එවං මෙ සුතං'}) => {
+Map<String, Object?> _values({String canon = '2026-10-19'}) => {
   'created': 1765000000000,
   'node_key': 'dn-1-1',
-  'from_entry': '0.6',
-  'lang': 'pi',
-  'words': words,
-  'canon': '2026-10-19',
+  'canon': canon,
 };
 
-Future<void> _save(NotesDatabase db, {String words = 'එවං මෙ සුතං'}) =>
+Future<void> _save(NotesDatabase db, {String canon = '2026-10-19'}) =>
     db.saveEdit(
       bookmarksTable,
       _id,
       writer: 'phone',
       deleted: false,
-      values: _values(words: words),
+      values: _values(canon: canon),
     );
 
 Future<Map<String, Object?>> _row(NotesDatabase db) async {
@@ -66,12 +63,12 @@ void main() {
         ),
       );
 
-      await _save(db, words: 'භගවා');
+      await _save(db, canon: '2027-01-15');
 
       final row = await _row(db);
       expect(row['updated_at'], ahead + 1);
       expect(row['writer'], 'phone');
-      expect(row['words'], 'භගවා');
+      expect(row['canon'], '2027-01-15');
       expect(row['unsent'], 1);
     });
 
@@ -92,6 +89,35 @@ void main() {
       for (final column in _values().keys) {
         expect(row[column], isNull, reason: column);
       }
+    });
+
+    test('that deletes what is already gone changes nothing, and syncs '
+        'nothing', () async {
+      Future<void> delete() =>
+          db.saveEdit(bookmarksTable, _id, writer: 'phone', deleted: true);
+      await _save(db);
+      await delete();
+      final deleted = await _row(db);
+      var edits = 0;
+      db.edits.listen((_) => edits++);
+      await pumpEventQueue();
+
+      await delete();
+      // Never there at all.
+      await db.saveEdit(
+        bookmarksTable,
+        'dn-1-2',
+        writer: 'phone',
+        deleted: true,
+      );
+
+      await pumpEventQueue();
+      expect(await _row(db), deleted);
+      expect(
+        await db.customSelect('SELECT id FROM bookmarks').get(),
+        hasLength(1),
+      );
+      expect(edits, 0);
     });
 
     test('tells the scheduler; a row from the sheet does not', () async {
@@ -159,7 +185,7 @@ void main() {
       opened.remove(killed);
 
       final db = open();
-      expect((await _row(db))['words'], 'එවං මෙ සුතං');
+      expect((await _row(db))['canon'], '2026-10-19');
       expect(await _version(db), 1);
     });
 
@@ -173,7 +199,7 @@ void main() {
       await newTab.customStatement('PRAGMA user_version = 2');
 
       await expectLater(
-        _save(oldTab, words: 'භගවා'),
+        _save(oldTab, canon: '2027-01-15'),
         throwsA(
           isA<SyncNeedsPerson>().having(
             (e) => e.step,
@@ -184,7 +210,7 @@ void main() {
       );
 
       await pumpEventQueue();
-      expect((await _row(newTab))['words'], 'එවං මෙ සුතං');
+      expect((await _row(newTab))['canon'], '2026-10-19');
       expect(edits, 0);
     });
 
@@ -214,12 +240,12 @@ void main() {
       await newer.customStatement('PRAGMA user_version = 2');
 
       await expectLater(
-        _save(open(inBackground: true), words: 'භගවා'),
+        _save(open(inBackground: true), canon: '2027-01-15'),
         throwsA(isA<OldTabException>()),
       );
 
       expect(await _version(newer), 2);
-      expect((await _row(newer))['words'], 'එවං මෙ සුතං');
+      expect((await _row(newer))['canon'], '2026-10-19');
     });
   });
 }

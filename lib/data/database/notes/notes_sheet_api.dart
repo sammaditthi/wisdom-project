@@ -8,7 +8,7 @@ import '../../sync/sync_record.dart';
 import 'notes_tables.dart';
 
 /// A [SheetApi] whose rows a person can read: each record written also gets
-/// its date, its sutta's name and path, and two links. They are dropped when a
+/// its date, its text's name and path, and two links. They are dropped when a
 /// row is read, so `notes.db` and the sync never see them
 /// (`docs/todo/notes/study-space-design.md`, *Data columns*).
 class NotesSheetApi implements SheetApi {
@@ -88,7 +88,7 @@ class NotesSheetApi implements SheetApi {
       for (final (i, column) in table.columnNames.indexed)
         column: record.cells[i],
     };
-    final forPeople = await _forPeople(held);
+    final forPeople = await _forPeople(table, held);
     return _withCells(record, [
       for (final (heading, column) in table.sheetColumns)
         column == null ? forPeople[heading] : held[column],
@@ -108,16 +108,20 @@ class NotesSheetApi implements SheetApi {
   /// tree can't load, so the sync tries again: a blank name or a wrong link
   /// would stay until the record is next edited. A sutta this app doesn't know
   /// has neither.
-  Future<Map<String, Object?>> _forPeople(Map<String, Object?> record) async {
+  Future<Map<String, Object?>> _forPeople(
+    NotesTable table,
+    Map<String, Object?> record,
+  ) async {
     final plan = (await _tree.loadSitePlan()).fold(
       (failure) => throw StateError(failure.userMessage),
       (plan) => plan,
     );
-    final created = storedTime(record['created']);
+    final date = storedTime(record[table.dateColumn]);
     final node = plan.tree['${record['node_key']}'];
+    // Only a record with a place has these: a highlight, once it is built.
     final from = EntryRef.tryParse('${record['from_entry']}');
     return {
-      if (created != null) 'date': _sheetDate(created),
+      if (date != null) 'date': _sheetDate(date),
       if (node != null) ...{
         'sutta': node.paliName,
         'path': [

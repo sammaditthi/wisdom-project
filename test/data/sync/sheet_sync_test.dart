@@ -35,9 +35,6 @@ const _tab = '_bookmarks';
 const _values = <String, Object?>{
   'created': 1765000000000,
   'node_key': 'dn-1-1',
-  'from_entry': '0.6',
-  'lang': 'pi',
-  'words': 'එවං මෙ සුතං',
   'canon': '2026-10-19',
 };
 

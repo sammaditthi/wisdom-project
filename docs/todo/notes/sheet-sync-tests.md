@@ -73,19 +73,27 @@ every backup, and a device without it gets a new one (C4). Not the web's, in
 `localStorage`.
 
 `test/data/database/notes/`: an edit stamped later than a version from a clock
-far ahead, a delete that keeps no text, a row from the sheet with its last
-cells left out, and an old web tab that saves and syncs nothing.
+far ahead, a delete that keeps no text, a delete of what is already gone that
+changes nothing, a row from the sheet with its last cells left out, and an old
+web tab that saves and syncs nothing.
 
-`test/data/database/notes/notes_sheet_api_test.dart`, a bookmark's row over the
-fake Google, with the real `tree.json`: the columns for people, both links for
-a sutta, a paragraph and a short sutta that shares a page, a sutta the app
-doesn't know, a delete that leaves no names, a tree that can't load, and a row
-read back by its columns' names. R16's half of it: `date` is the right day and
-hour on the device's own clock.
+`test/data/database/notes/notes_sheet_api_test.dart`, a bookmark's and a read
+mark's row over the fake Google, with the real `tree.json`: the columns for
+people, both links for a sutta and for a short one that shares a page, a sutta
+the app doesn't know, a delete that leaves no names, a tree that can't load, and
+a row read back by its columns' names. A paragraph's links run on a table of the
+test's own, until highlights have one. R16's half of it: `date` is the right day
+and hour on the device's own clock.
 
-`test/data/repositories/bookmark_repository_impl_test.dart`: one bookmark per
-place across devices, a run of paragraphs refused, and a removed bookmark
-blanked, then revived under the same id.
+`test/data/repositories/bookmark_repository_impl_test.dart`, with what read
+marks share: one bookmark per entry across devices; a removed one blanked, then
+revived under the same id; *Undo* with the old date, on both devices; two quick
+taps; a list that follows every change and comes back after a failed read; and an
+old tab asked to reload, from a save and from a list.
+
+`test/data/repositories/read_mark_repository_impl_test.dart`: *Read* in place of
+*Read later*, and back with *Undo*; the same mark set twice; and a status this
+app doesn't know.
 
 The fakes: `fake_sheet.dart`, the sheet, which holds each request until the
 test lands it; `fake_google.dart`, a spreadsheet behind the Sheets API, which

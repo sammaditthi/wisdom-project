@@ -5,6 +5,7 @@ final class NotesTable {
   const NotesTable({
     required this.name,
     required this.tab,
+    required this.dateColumn,
     required this.columns,
     required this.sheetColumns,
     this.indexes = const [],
@@ -14,6 +15,10 @@ final class NotesTable {
 
   /// The sheet's data tab this table mirrors.
   final String tab;
+
+  /// The one of [columns] a person dates the record by, in milliseconds: lists
+  /// are newest first by it, and the sheet's `date` shows it.
+  final String dateColumn;
 
   /// The record's own columns, `(name, SQL type)`, after the sync's four.
   final List<(String, String)> columns;
@@ -49,25 +54,16 @@ final class NotesTable {
       'VALUES (${List.filled(5 + columns.length, '?').join(', ')})';
 }
 
-/// A bookmark: a sutta, or one paragraph (`study-space-design.md`, *Ids*).
-/// `from_entry` is `page.entry`, blank for the whole sutta.
+/// A tree entry's bookmark (`study-space-design.md`, *Data columns*). Its id is
+/// its `node_key`.
 const bookmarksTable = NotesTable(
   name: 'bookmarks',
   tab: '_bookmarks',
-  columns: [
-    ('created', 'INTEGER'),
-    ('node_key', 'TEXT'),
-    ('from_entry', 'TEXT'),
-    ('lang', 'TEXT'),
-    ('words', 'TEXT'),
-    ('canon', 'TEXT'),
-  ],
+  dateColumn: 'created',
+  columns: [('created', 'INTEGER'), ('node_key', 'TEXT'), ('canon', 'TEXT')],
   sheetColumns: [
     ('created', 'created'),
     ('nodeKey', 'node_key'),
-    ('from', 'from_entry'),
-    ('lang', 'lang'),
-    ('words', 'words'),
     ('canon', 'canon'),
     ('date', null),
     ('sutta', null),
@@ -75,17 +71,45 @@ const bookmarksTable = NotesTable(
     ('link', null),
     ('tipitaka.lk', null),
   ],
-  indexes: [
-    'CREATE INDEX IF NOT EXISTS bookmarks_node_key ON bookmarks (node_key)',
+);
+
+/// A tree entry's *Read later* or *Read*: `status` is `later` or `read`. Its id
+/// is its `node_key`.
+const readMarksTable = NotesTable(
+  name: 'read_marks',
+  tab: '_reading',
+  dateColumn: 'since',
+  columns: [
+    ('node_key', 'TEXT'),
+    ('status', 'TEXT'),
+    ('since', 'INTEGER'),
+    ('canon', 'TEXT'),
+  ],
+  sheetColumns: [
+    ('nodeKey', 'node_key'),
+    ('status', 'status'),
+    ('since', 'since'),
+    ('canon', 'canon'),
+    ('date', null),
+    ('sutta', null),
+    ('path', null),
+    ('link', null),
+    ('tipitaka.lk', null),
   ],
 );
 
-/// The time a `created` cell holds, in milliseconds. Null when it was changed by
+/// The time a [NotesTable.dateColumn] cell holds. Null when it was changed by
 /// hand to text, or to a number past what [DateTime] takes, which would throw.
 DateTime? storedTime(Object? cell) =>
     cell is int && cell.abs() <= 8640000000000000
     ? DateTime.fromMillisecondsSinceEpoch(cell)
     : null;
 
+/// The date of a record whose [storedTime] is null, so it is still listed.
+final unknownTime = DateTime.fromMillisecondsSinceEpoch(0);
+
+/// The text a cell holds; blank when it holds none, or was changed by hand.
+String storedText(Object? cell) => cell is String ? cell : '';
+
 /// Every table in `notes.db`, in schema version 1.
-const notesTables = [bookmarksTable];
+const notesTables = [bookmarksTable, readMarksTable];

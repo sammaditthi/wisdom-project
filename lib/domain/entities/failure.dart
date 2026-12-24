@@ -35,6 +35,11 @@ sealed class Failure with _$Failure {
     Object? error,
   }) = UnexpectedFailure;
 
+  /// A newer version of the app has changed the study space's database, so this
+  /// one must reload before it can use it. On web that is an old tab.
+  const factory Failure.reloadNeededFailure({required String message}) =
+      ReloadNeededFailure;
+
   /// A classified remote-call failure (gold-standard plan §4.7).
   ///
   /// Carries a machine-readable [type] that drives BOTH the user message and the
@@ -54,6 +59,7 @@ sealed class Failure with _$Failure {
     NotFoundFailure(:final message) => 'Not found: $message',
     InvalidOperationFailure(:final message) => 'Invalid operation: $message',
     UnexpectedFailure(:final message) => 'Unexpected error: $message',
+    ReloadNeededFailure(:final message) => message,
     ApiFailure(:final message) => message, // verbatim — already user-ready
   };
 
