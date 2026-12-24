@@ -951,6 +951,48 @@ abstract class AppLocalizations {
   /// **'Path copied'**
   String get pathCopied;
 
+  /// The reader's bookmark menu: the row ticked while the text is bookmarked. A noun
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get bookmark;
+
+  /// Tooltip of the reader's bookmark button while the text is not bookmarked. A verb
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get bookmarkAction;
+
+  /// Tooltip of the reader's bookmark button while the text is bookmarked
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarked'**
+  String get bookmarked;
+
+  /// The reader's bookmark menu: the row that keeps the text for later. Replaces the Read mark
+  ///
+  /// In en, this message translates to:
+  /// **'Read later'**
+  String get readMarkLater;
+
+  /// The reader's bookmark menu: the row that marks the text as read (past tense). Replaces the Read later mark
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get readMarkRead;
+
+  /// Snackbar when a bookmark or read mark could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save. Try again.'**
+  String get saveFailed;
+
+  /// Snackbar on the web when this tab is too old to save: a newer version of the app has changed the database
+  ///
+  /// In en, this message translates to:
+  /// **'The app was updated in another tab. Reload this page to continue.'**
+  String get reloadAfterUpdate;
+
   /// Snackbar when opening a reader tab is refused because the most tabs allowed are already open
   ///
   /// In en, this message translates to:

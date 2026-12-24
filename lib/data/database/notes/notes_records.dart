@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:dartz/dartz.dart';
 
 import '../../../domain/entities/failure.dart';
@@ -100,7 +102,14 @@ class NotesRecords<T> {
           message: 'A newer version of the app has changed notes.db',
         ),
       );
-    } catch (error) {
+    } catch (error, stack) {
+      // The screens show their own words, so only the log has the cause.
+      developer.log(
+        'notes.db failed',
+        name: 'NotesRecords',
+        error: error,
+        stackTrace: stack,
+      );
       return Left(toFailure(error));
     }
   }

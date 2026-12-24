@@ -459,6 +459,28 @@ class AppLocalizationsSi extends AppLocalizations {
   String get pathCopied => 'පිහිටීම පිටපත් විය';
 
   @override
+  String get bookmark => 'පිටු සලකුණ';
+
+  @override
+  String get bookmarkAction => 'පිටු සලකුණු කරන්න';
+
+  @override
+  String get bookmarked => 'පිටු සලකුණු කර ඇත';
+
+  @override
+  String get readMarkLater => 'පසුව කියවීමට';
+
+  @override
+  String get readMarkRead => 'කියවා අවසන්';
+
+  @override
+  String get saveFailed => 'සුරැකීමට නොහැකි විය. නැවත උත්සාහ කරන්න.';
+
+  @override
+  String get reloadAfterUpdate =>
+      'වෙනත් ටැබයක යෙදුම යාවත්කාලීන වී ඇත. ඉදිරියට යාමට මෙම පිටුව නැවත පූරණය කරන්න.';
+
+  @override
   String tabLimitReached(int count) {
     return 'ටැබ් $countක් විවෘතව ඇත. අලුතෙන් ටැබ් එකක් විවෘත කිරීමට පෙර එකක් වසන්න.';
   }

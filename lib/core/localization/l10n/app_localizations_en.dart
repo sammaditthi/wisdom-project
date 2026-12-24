@@ -458,6 +458,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pathCopied => 'Path copied';
 
   @override
+  String get bookmark => 'Bookmark';
+
+  @override
+  String get bookmarkAction => 'Bookmark';
+
+  @override
+  String get bookmarked => 'Bookmarked';
+
+  @override
+  String get readMarkLater => 'Read later';
+
+  @override
+  String get readMarkRead => 'Read';
+
+  @override
+  String get saveFailed => 'Couldn\'t save. Try again.';
+
+  @override
+  String get reloadAfterUpdate =>
+      'The app was updated in another tab. Reload this page to continue.';
+
+  @override
   String tabLimitReached(int count) {
     return 'You have $count tabs open. Close one before opening another.';
   }

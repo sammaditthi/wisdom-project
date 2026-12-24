@@ -30,6 +30,7 @@ import 'package:the_wisdom_project/presentation/providers/navigation_tree_provid
 import 'package:the_wisdom_project/presentation/providers/provider_retry.dart';
 import 'package:the_wisdom_project/presentation/providers/search_provider.dart'
     show sharedPreferencesProvider;
+import 'package:the_wisdom_project/presentation/providers/study_space_provider.dart';
 import 'package:the_wisdom_project/presentation/providers/tab_provider.dart';
 import 'package:the_wisdom_project/presentation/widgets/app/overlay_stack_sync.dart';
 import 'package:the_wisdom_project/presentation/widgets/navigation/tab_bar_widget.dart';
@@ -110,6 +111,14 @@ class InMemoryKeyValueStore implements KeyValueStore {
 /// widgets transitively touching tabs / navigator visibility.
 Override keyValueStoreOverride() =>
     keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore());
+
+/// Empty bookmarks and read marks. Add these to any [ProviderScope] that draws
+/// the reader: its toolbar watches both lists, and on macOS they would open
+/// this computer's real `notes.db`.
+List<Override> noStudyMarksOverrides() => [
+  bookmarksProvider.overrideWith((ref) => Stream.value(const [])),
+  readMarksProvider.overrideWith((ref) => Stream.value(const [])),
+];
 
 /// How long [pumpForSettle] waits before giving up. Comfortably longer than the
 /// ~10-second database-lock window we observe in the combined suite — so a
@@ -200,6 +209,7 @@ Future<ProviderContainer> pumpReaderApp(
           BJTDocumentLocalDataSourceImpl(),
         ),
         keyValueStoreOverride(),
+        ...noStudyMarksOverrides(),
       ],
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,

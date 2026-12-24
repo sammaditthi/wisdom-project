@@ -58,6 +58,7 @@ void main() {
               BJTDocumentLocalDataSourceImpl(),
             ),
             keyValueStoreOverride(),
+            ...noStudyMarksOverrides(),
           ],
           child: const _IndependenceApp(),
         ),

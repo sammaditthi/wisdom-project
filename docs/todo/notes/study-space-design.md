@@ -3,7 +3,8 @@
 Started 2026-11-15 as the sync design. Rewritten 2026-11-17 to cover the whole
 study space. The sync moved to its own doc, `sheet-sync-design.md`, on
 2026-12-14. The first screens were designed with the user on 2026-12-23. Built
-so far: the sync, and the data side of bookmarks and read marks (*Handover*).
+so far: the sync, the data side of bookmarks and read marks, and the reader's
+bookmark button (*Handover*).
 
 **Status: draft.** *Who does what* and *Bookmarks, Read later and Read* are
 agreed. The user's other decisions are under *Decided* (Part 2). Everything else
@@ -605,16 +606,16 @@ Notes:
 
 ## Handover
 
-**2026-12-24 — the data behind the first screens is built, and the screens are
-next.** Their design is Part 1, *Bookmarks, Read later and Read*. What to do is
-*Start here*, below.
+**2026-12-24 — the data behind the first screens and the reader's bookmark
+button are built, and the Notes page is next.** The design is Part 1,
+*Bookmarks, Read later and Read*. What to do is *Start here*, below.
 
 **Built**, on `feat/study-space`, and tested (`sheet-sync-tests.md`, *What is
 covered*):
 
 - **The flag:** `kEnableStudySpace` (`lib/core/constants/feature_flags.dart`),
   on in the macOS app and the web dev deploy (`ENABLE_STUDY_SPACE` in
-  `scripts/app/web/deploy.sh`). Nothing checks it yet: no screen.
+  `scripts/app/web/deploy.sh`). The reader's bookmark button checks it.
 - **`notes.db`:** `lib/data/database/notes/`: `notes_database.dart`, its
   tables in `notes_tables.dart` (bookmarks and read marks, schema version 1)
   and the `SyncStore` in `notes_sync_store.dart`. `NotesDatabase.saveEdit`
@@ -679,7 +680,8 @@ covered*):
 
 The look and the behaviour are agreed (Part 1, *Bookmarks, Read later and
 Read*), and so is the build plan. No Google needed. The data and the shared
-pieces are built. **Next step: the reader's button.**
+pieces are built, and so is the reader's button (1). **Next step: the Notes
+page (2).**
 
 **1. The reader**
 
@@ -693,6 +695,12 @@ pieces are built. **Next step: the reader's button.**
   does show one.
 - **On a 360px phone** the full toolbar shrinks to about 84%, by the `FittedBox`
   it already sits in.
+- **Change the integration tests in the same step.** On macOS the flag is on, so
+  once the reader draws the button they would open the real `notes.db`. Give
+  them empty lists of marks wherever they draw the reader.
+- **The first run creates the real `notes.db`** on that computer. Until then the
+  tables can change in place, still as schema version 1. After it, a change
+  needs a migration, or the file deleted by hand.
 
 **2. The Notes page**
 
@@ -724,6 +732,8 @@ screen.
 |---|---|---|
 | Section, page title | Notes | සටහන් (`navNotes`) |
 | Menu row | Bookmark | පිටු සලකුණ |
+| The button's tooltip when off | Bookmark | පිටු සලකුණු කරන්න |
+| The button's tooltip when on | Bookmarked | පිටු සලකුණු කර ඇත |
 | Tab | Bookmarks | පිටු සලකුණු |
 | Menu row, tab | Read later | පසුව කියවීමට |
 | Menu row, tab | Read | කියවා අවසන් |
@@ -748,13 +758,11 @@ screen.
 - The phone's ✕ labels are for long press and screen readers, worded as
   `removeRecentSearch`. Shown to the user, who had no changes.
 - **Always ඉවත් කරන්න, never මකන්න**, as in Recent searches.
-- **Undo is the user's own word.** They agreed to the rest on 2026-12-23.
+- **Undo is the user's own word.** They agreed to the rest on 2026-12-23, and to
+  the button's two tooltips on 2026-12-24.
 
 **Done when**, on macOS: a sutta and a vagga can be bookmarked, marked *Read
 later* and *Read*, and cleared, from the reader and from the Notes page; *Undo*
 puts a row back where it was; the button and the lists follow at once and
 survive a restart; tapping a row opens the text; it holds in light and dark, at
 phone width, and in both languages; and nothing shows with the flag off.
-
-**Then:** give the integration tests empty lists in place of the marks. On macOS
-the flag is on, so they would open the real `notes.db`.

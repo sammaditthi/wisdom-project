@@ -67,6 +67,7 @@ void main() {
               BJTDocumentLocalDataSourceImpl(),
             ),
             keyValueStoreOverride(),
+            ...noStudyMarksOverrides(),
           ],
           child: const MaterialApp(
             localizationsDelegates: appLocalizationsDelegates,

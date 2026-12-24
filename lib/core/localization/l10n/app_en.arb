@@ -754,6 +754,41 @@
     "description": "Snackbar in the reader after Copy path"
   },
 
+  "bookmark": "Bookmark",
+  "@bookmark": {
+    "description": "The reader's bookmark menu: the row ticked while the text is bookmarked. A noun"
+  },
+
+  "bookmarkAction": "Bookmark",
+  "@bookmarkAction": {
+    "description": "Tooltip of the reader's bookmark button while the text is not bookmarked. A verb"
+  },
+
+  "bookmarked": "Bookmarked",
+  "@bookmarked": {
+    "description": "Tooltip of the reader's bookmark button while the text is bookmarked"
+  },
+
+  "readMarkLater": "Read later",
+  "@readMarkLater": {
+    "description": "The reader's bookmark menu: the row that keeps the text for later. Replaces the Read mark"
+  },
+
+  "readMarkRead": "Read",
+  "@readMarkRead": {
+    "description": "The reader's bookmark menu: the row that marks the text as read (past tense). Replaces the Read later mark"
+  },
+
+  "saveFailed": "Couldn't save. Try again.",
+  "@saveFailed": {
+    "description": "Snackbar when a bookmark or read mark could not be saved"
+  },
+
+  "reloadAfterUpdate": "The app was updated in another tab. Reload this page to continue.",
+  "@reloadAfterUpdate": {
+    "description": "Snackbar on the web when this tab is too old to save: a newer version of the app has changed the database"
+  },
+
   "tabLimitReached": "You have {count} tabs open. Close one before opening another.",
   "@tabLimitReached": {
     "description": "Snackbar when opening a reader tab is refused because the most tabs allowed are already open",

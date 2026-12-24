@@ -3,25 +3,34 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../core/constants/feature_flags.dart';
 import '../../../core/localization/l10n/app_localizations.dart';
+import '../../../core/theme/app_menu_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/responsive_utils.dart';
+import '../../../domain/entities/study/read_mark.dart';
 import '../../models/reader_layout.dart';
 import '../../providers/parallel_text_provider.dart';
+import '../../providers/study_space_provider.dart';
 import '../../providers/suttacentral_provider.dart'
     show activeSuttaCentralTranslatorProvider, activeSuttaCentralUrlProvider;
 import '../../providers/tab_provider.dart'
-    show activeReaderLayoutProvider, updateActiveTabLayoutProvider;
+    show
+        activeNodeKeyProvider,
+        activeReaderLayoutProvider,
+        updateActiveTabLayoutProvider;
 import '../common/dismissible_menu_anchor.dart';
 import '../common/menu_row.dart';
+import '../common/save_failed_message.dart';
 import 'reader_link_actions.dart';
 import 'reader_step_target.dart';
 
-/// Width of the ⋮ menu, fixed so it lines up with its button's right edge.
+/// Width of the bookmark and ⋮ menus, fixed so each lines up with its button's
+/// right edge.
 const double _endMenuWidth = 280;
 
-/// Every reader action in one pill at the top-right. Layout and ⋮ open
-/// menus.
+/// Every reader action in one pill at the top-right. Layout, the bookmark and
+/// ⋮ open menus.
 class ReaderActionToolbar extends ConsumerWidget {
   final VoidCallback onSearchTap;
 
@@ -51,6 +60,7 @@ class ReaderActionToolbar extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final targetNode = ref.watch(parallelTextNodeProvider);
     final isCommentary = ref.watch(isCommentaryProvider);
+    final nodeKey = ref.watch(activeNodeKeyProvider);
     final previous = this.previous;
     final next = this.next;
     final onScrollToBeginning = this.onScrollToBeginning;
@@ -61,8 +71,8 @@ class ReaderActionToolbar extends ConsumerWidget {
       onTap: target.onTap,
     );
 
-    // This page, another sutta, outside the app, with a divider between two
-    // groups. The middle group can be empty.
+    // This page, another sutta, the text as a whole (its marks, its links),
+    // with a divider between two groups. The middle group can be empty.
     final groups = <List<Widget>>[
       [
         _LayoutMenuButton(visible: visible),
@@ -100,7 +110,13 @@ class ReaderActionToolbar extends ConsumerWidget {
         if (previous != null) step(previous, Icons.skip_previous),
         if (next != null) step(next, Icons.skip_next),
       ],
-      [_MoreMenuButton(visible: visible)],
+      [
+        // The flag is checked here, not in the button: building the button
+        // opens notes.db.
+        if (kEnableStudySpace && nodeKey != null)
+          _BookmarkMenuButton(nodeKey: nodeKey, visible: visible),
+        _MoreMenuButton(visible: visible),
+      ],
     ].where((group) => group.isNotEmpty);
 
     return Material(
@@ -184,6 +200,92 @@ class _LayoutMenuButton extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// The marks on the text the tab shows, [nodeKey]: Bookmark, and Read later or
+/// Read. Choosing a ticked row takes its mark off.
+class _BookmarkMenuButton extends ConsumerWidget {
+  final String nodeKey;
+  final bool visible;
+
+  const _BookmarkMenuButton({required this.nodeKey, required this.visible});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    // The toolbar icons' ink.
+    final ink = Theme.of(context).colorScheme.onPrimaryContainer;
+    // `select`, so a mark on another text doesn't rebuild this. Unmarked until
+    // the lists load.
+    final isBookmarked = ref.watch(
+      bookmarksProvider.select(
+        (list) => list.value?.any((b) => b.nodeKey == nodeKey) ?? false,
+      ),
+    );
+    final readStatus = ref.watch(
+      readMarksProvider.select(
+        (list) =>
+            list.value?.where((m) => m.nodeKey == nodeKey).firstOrNull?.status,
+      ),
+    );
+
+    MenuRow readMarkRow(ReadStatus status, IconData icon, String label) {
+      final isMarked = readStatus == status;
+      return MenuRow(
+        icon: Icon(icon, size: 20, color: ink),
+        label: label,
+        selected: isMarked,
+        exclusive: false,
+        onSelected: () {
+          final marks = ref.read(readMarkRepositoryProvider);
+          showIfSaveFails(
+            context,
+            isMarked
+                ? marks.removeReadMark(nodeKey)
+                : marks.setReadMark(nodeKey, status),
+          );
+        },
+      );
+    }
+
+    return DismissibleMenuAnchor(
+      overlayId: 'reader-bookmark-menu',
+      visible: visible,
+      endAlignedWidth: _endMenuWidth,
+      menuChildren: [
+        MenuRow(
+          icon: Icon(Icons.bookmark_border, size: 20, color: ink),
+          label: l10n.bookmark,
+          selected: isBookmarked,
+          exclusive: false,
+          onSelected: () {
+            final bookmarks = ref.read(bookmarkRepositoryProvider);
+            showIfSaveFails(
+              context,
+              isBookmarked
+                  ? bookmarks.removeBookmark(nodeKey)
+                  : bookmarks.addBookmark(nodeKey),
+            );
+          },
+        ),
+        const Divider(height: AppMenuTheme.dividerHeight),
+        readMarkRow(ReadStatus.later, Icons.schedule, l10n.readMarkLater),
+        readMarkRow(
+          ReadStatus.read,
+          Icons.check_circle_outline,
+          l10n.readMarkRead,
+        ),
+      ],
+      builder: (context, controller, focusNode) => _ToolbarButton.icon(
+        isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+        // Says the state too, for a screen reader, which can't see the fill.
+        tooltip: isBookmarked ? l10n.bookmarked : l10n.bookmarkAction,
+        onTap: controller.toggle,
+        menuOpen: controller.isOpen,
+        focusNode: focusNode,
+      ),
     );
   }
 }
