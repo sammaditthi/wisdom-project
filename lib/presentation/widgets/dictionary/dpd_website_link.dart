@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/url_launcher_utils.dart';
-import '../search/search_link_button.dart';
+import '../common/search_link_button.dart';
 
 /// "dpdict.net ↗" button that opens a DPD entry's page on the DPD website.
 ///

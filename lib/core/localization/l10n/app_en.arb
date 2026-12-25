@@ -301,7 +301,7 @@
 
   "clear": "Clear",
   "@clear": {
-    "description": "Button label to clear selections"
+    "description": "Button label to clear selections. Also on a row of the Notes page's Read tab: takes that one text off it"
   },
 
   "clearAll": "Clear all",
@@ -771,12 +771,12 @@
 
   "readMarkLater": "Read later",
   "@readMarkLater": {
-    "description": "The reader's bookmark menu: the row that keeps the text for later. Replaces the Read mark"
+    "description": "The reader's bookmark menu: the row that keeps the text for later. Replaces the Read mark. Also the Notes page's tab that lists those texts"
   },
 
   "readMarkRead": "Read",
   "@readMarkRead": {
-    "description": "The reader's bookmark menu: the row that marks the text as read (past tense). Replaces the Read later mark"
+    "description": "The reader's bookmark menu: the row that marks the text as read (past tense). Replaces the Read later mark. Also the Notes page's tab that lists those texts"
   },
 
   "saveFailed": "Couldn't save. Try again.",
@@ -786,7 +786,87 @@
 
   "reloadAfterUpdate": "The app was updated in another tab. Reload this page to continue.",
   "@reloadAfterUpdate": {
-    "description": "Snackbar on the web when this tab is too old to save: a newer version of the app has changed the database"
+    "description": "On the web, when this tab is too old to save or to list bookmarks and read marks: a newer version of the app has changed the database"
+  },
+
+  "bookmarks": "Bookmarks",
+  "@bookmarks": {
+    "description": "The Notes page's tab that lists the bookmarked texts"
+  },
+
+  "removeBookmark": "Remove bookmark",
+  "@removeBookmark": {
+    "description": "The Notes page: button on a row of the Bookmarks tab"
+  },
+
+  "markAsRead": "Mark as read",
+  "@markAsRead": {
+    "description": "The Notes page: button on a row of the Read later tab. Moves the text to the Read tab"
+  },
+
+  "remove": "Remove",
+  "@remove": {
+    "description": "The Notes page: button that takes a text off the Read later tab"
+  },
+
+  "removeFromBookmarks": "Remove from bookmarks",
+  "@removeFromBookmarks": {
+    "description": "The Notes page on a phone: tooltip on the ✕ of a row of the Bookmarks tab"
+  },
+
+  "removeFromReadLater": "Remove from Read later",
+  "@removeFromReadLater": {
+    "description": "The Notes page on a phone: tooltip on the ✕ of a row of the Read later tab"
+  },
+
+  "removeFromRead": "Remove from Read",
+  "@removeFromRead": {
+    "description": "The Notes page on a phone: tooltip on the ✕ of a row of the Read tab"
+  },
+
+  "undo": "Undo",
+  "@undo": {
+    "description": "Button on the Notes page's messages: puts back the mark just changed"
+  },
+
+  "bookmarkRemoved": "Bookmark removed",
+  "@bookmarkRemoved": {
+    "description": "The Notes page: message after a bookmark is removed"
+  },
+
+  "markedAsRead": "Marked as read",
+  "@markedAsRead": {
+    "description": "The Notes page: message after a text moves from Read later to Read"
+  },
+
+  "removedFromReadLater": "Removed from Read later",
+  "@removedFromReadLater": {
+    "description": "The Notes page: message after a text is taken off the Read later tab"
+  },
+
+  "removedFromRead": "Removed from Read",
+  "@removedFromRead": {
+    "description": "The Notes page: message after a text is taken off the Read tab"
+  },
+
+  "noBookmarks": "No bookmarks yet",
+  "@noBookmarks": {
+    "description": "The Notes page: the Bookmarks tab while it is empty"
+  },
+
+  "nothingToReadLater": "Nothing to read later yet",
+  "@nothingToReadLater": {
+    "description": "The Notes page: the Read later tab while it is empty"
+  },
+
+  "nothingMarkedAsRead": "Nothing marked as read yet",
+  "@nothingMarkedAsRead": {
+    "description": "The Notes page: the Read tab while it is empty"
+  },
+
+  "useBookmarkButton": "Use the bookmark button while reading",
+  "@useBookmarkButton": {
+    "description": "The Notes page: under the message of an empty tab"
   },
 
   "tabLimitReached": "You have {count} tabs open. Close one before opening another.",

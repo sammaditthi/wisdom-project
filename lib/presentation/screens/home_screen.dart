@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/constants/constants.dart';
 import '../../core/localization/l10n/app_localizations.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/responsive_utils.dart';
@@ -9,9 +10,6 @@ import '../widgets/home/today_card.dart';
 /// Hidden from the navigation until `kEnableHome` is on.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
-
-  /// The column's width cap, so the card does not stretch across a wide window.
-  static const _maxWidth = 720.0;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +22,9 @@ class HomeScreen extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: gutter, vertical: 24),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _maxWidth),
+              constraints: const BoxConstraints(
+                maxWidth: PaneWidthConstants.pageColumnMax,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

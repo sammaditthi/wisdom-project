@@ -10,7 +10,7 @@ import '../../providers/search_provider.dart';
 import '../../providers/search_results_focus_provider.dart';
 import '../../../domain/entities/search/recent_search.dart';
 import '../common/remove_icon_button.dart';
-import 'search_link_button.dart';
+import '../common/search_link_button.dart';
 import 'search_section_header.dart';
 import 'search_traversal_policy.dart';
 

@@ -481,6 +481,55 @@ class AppLocalizationsSi extends AppLocalizations {
       'වෙනත් ටැබයක යෙදුම යාවත්කාලීන වී ඇත. ඉදිරියට යාමට මෙම පිටුව නැවත පූරණය කරන්න.';
 
   @override
+  String get bookmarks => 'පිටු සලකුණු';
+
+  @override
+  String get removeBookmark => 'පිටු සලකුණ ඉවත් කරන්න';
+
+  @override
+  String get markAsRead => 'කියවා අවසන්';
+
+  @override
+  String get remove => 'ඉවත් කරන්න';
+
+  @override
+  String get removeFromBookmarks => 'පිටු සලකුණුවලින් ඉවත් කරන්න';
+
+  @override
+  String get removeFromReadLater => 'පසුව කියවීමට ලැයිස්තුවෙන් ඉවත් කරන්න';
+
+  @override
+  String get removeFromRead => 'කියවා අවසන් ලැයිස්තුවෙන් ඉවත් කරන්න';
+
+  @override
+  String get undo => 'පෙර පරිදි';
+
+  @override
+  String get bookmarkRemoved => 'පිටු සලකුණ ඉවත් විය';
+
+  @override
+  String get markedAsRead => 'කියවා අවසන් ලෙස සලකුණු විය';
+
+  @override
+  String get removedFromReadLater => 'පසුව කියවීමට ලැයිස්තුවෙන් ඉවත් විය';
+
+  @override
+  String get removedFromRead => 'කියවා අවසන් ලැයිස්තුවෙන් ඉවත් විය';
+
+  @override
+  String get noBookmarks => 'තවම පිටු සලකුණු නොමැත';
+
+  @override
+  String get nothingToReadLater => 'පසුව කියවීමට තවම කිසිවක් නොමැත';
+
+  @override
+  String get nothingMarkedAsRead =>
+      'කියවා අවසන් ලෙස සලකුණු කළ කිසිවක් තවම නොමැත';
+
+  @override
+  String get useBookmarkButton => 'කියවන විට පිටු සලකුණු බොත්තම භාවිතා කරන්න';
+
+  @override
   String tabLimitReached(int count) {
     return 'ටැබ් $countක් විවෘතව ඇත. අලුතෙන් ටැබ් එකක් විවෘත කිරීමට පෙර එකක් වසන්න.';
   }

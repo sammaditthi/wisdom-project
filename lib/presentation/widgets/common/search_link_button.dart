@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_typography.dart';
 
 /// Muted text button, usually with a small trailing icon: "See all →",
-/// "Show N more ⌄", "Show more ⌄", "dpdict.net ↗" and "Clear all". 40px tall,
-/// so it is easy to tap.
+/// "Show N more ⌄", "Show more ⌄", "dpdict.net ↗", "Clear all" and a Notes
+/// row's "Remove". 40px tall, so it is easy to tap.
 class SearchLinkButton extends StatelessWidget {
   /// Space before the label. Callers subtract it to line the label up with
   /// the text above.

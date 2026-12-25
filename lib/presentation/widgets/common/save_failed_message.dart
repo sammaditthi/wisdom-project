@@ -5,9 +5,9 @@ import '../../../core/localization/l10n/app_localizations.dart';
 import '../../../domain/entities/failure.dart';
 
 /// Waits for [save], a change to the person's bookmarks or read marks, and
-/// shows a message if it fails. Never the failure's own text: that is English,
-/// and can name `notes.db`.
-Future<void> showIfSaveFails(
+/// shows a message if it fails. Returns whether it saved. Never shows the
+/// failure's own text: that is English, and can name `notes.db`.
+Future<bool> showIfSaveFails(
   BuildContext context,
   Future<Either<Failure, Unit>> save,
 ) async {
@@ -16,7 +16,7 @@ Future<void> showIfSaveFails(
   final l10n = AppLocalizations.of(context);
 
   final result = await save;
-  result.fold((failure) {
+  return result.fold((failure) {
     final message = switch (failure) {
       ReloadNeededFailure() => l10n.reloadAfterUpdate,
       _ => l10n.saveFailed,
@@ -25,5 +25,6 @@ Future<void> showIfSaveFails(
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
-  }, (_) {});
+    return false;
+  }, (_) => true);
 }

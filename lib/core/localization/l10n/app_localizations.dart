@@ -435,7 +435,7 @@ abstract class AppLocalizations {
   /// **'Reset'**
   String get reset;
 
-  /// Button label to clear selections
+  /// Button label to clear selections. Also on a row of the Notes page's Read tab: takes that one text off it
   ///
   /// In en, this message translates to:
   /// **'Clear'**
@@ -969,13 +969,13 @@ abstract class AppLocalizations {
   /// **'Bookmarked'**
   String get bookmarked;
 
-  /// The reader's bookmark menu: the row that keeps the text for later. Replaces the Read mark
+  /// The reader's bookmark menu: the row that keeps the text for later. Replaces the Read mark. Also the Notes page's tab that lists those texts
   ///
   /// In en, this message translates to:
   /// **'Read later'**
   String get readMarkLater;
 
-  /// The reader's bookmark menu: the row that marks the text as read (past tense). Replaces the Read later mark
+  /// The reader's bookmark menu: the row that marks the text as read (past tense). Replaces the Read later mark. Also the Notes page's tab that lists those texts
   ///
   /// In en, this message translates to:
   /// **'Read'**
@@ -987,11 +987,107 @@ abstract class AppLocalizations {
   /// **'Couldn\'t save. Try again.'**
   String get saveFailed;
 
-  /// Snackbar on the web when this tab is too old to save: a newer version of the app has changed the database
+  /// On the web, when this tab is too old to save or to list bookmarks and read marks: a newer version of the app has changed the database
   ///
   /// In en, this message translates to:
   /// **'The app was updated in another tab. Reload this page to continue.'**
   String get reloadAfterUpdate;
+
+  /// The Notes page's tab that lists the bookmarked texts
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get bookmarks;
+
+  /// The Notes page: button on a row of the Bookmarks tab
+  ///
+  /// In en, this message translates to:
+  /// **'Remove bookmark'**
+  String get removeBookmark;
+
+  /// The Notes page: button on a row of the Read later tab. Moves the text to the Read tab
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get markAsRead;
+
+  /// The Notes page: button that takes a text off the Read later tab
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// The Notes page on a phone: tooltip on the ✕ of a row of the Bookmarks tab
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from bookmarks'**
+  String get removeFromBookmarks;
+
+  /// The Notes page on a phone: tooltip on the ✕ of a row of the Read later tab
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Read later'**
+  String get removeFromReadLater;
+
+  /// The Notes page on a phone: tooltip on the ✕ of a row of the Read tab
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Read'**
+  String get removeFromRead;
+
+  /// Button on the Notes page's messages: puts back the mark just changed
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// The Notes page: message after a bookmark is removed
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark removed'**
+  String get bookmarkRemoved;
+
+  /// The Notes page: message after a text moves from Read later to Read
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as read'**
+  String get markedAsRead;
+
+  /// The Notes page: message after a text is taken off the Read later tab
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from Read later'**
+  String get removedFromReadLater;
+
+  /// The Notes page: message after a text is taken off the Read tab
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from Read'**
+  String get removedFromRead;
+
+  /// The Notes page: the Bookmarks tab while it is empty
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarks yet'**
+  String get noBookmarks;
+
+  /// The Notes page: the Read later tab while it is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to read later yet'**
+  String get nothingToReadLater;
+
+  /// The Notes page: the Read tab while it is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing marked as read yet'**
+  String get nothingMarkedAsRead;
+
+  /// The Notes page: under the message of an empty tab
+  ///
+  /// In en, this message translates to:
+  /// **'Use the bookmark button while reading'**
+  String get useBookmarkButton;
 
   /// Snackbar when opening a reader tab is refused because the most tabs allowed are already open
   ///

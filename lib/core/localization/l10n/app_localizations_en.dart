@@ -480,6 +480,54 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app was updated in another tab. Reload this page to continue.';
 
   @override
+  String get bookmarks => 'Bookmarks';
+
+  @override
+  String get removeBookmark => 'Remove bookmark';
+
+  @override
+  String get markAsRead => 'Mark as read';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get removeFromBookmarks => 'Remove from bookmarks';
+
+  @override
+  String get removeFromReadLater => 'Remove from Read later';
+
+  @override
+  String get removeFromRead => 'Remove from Read';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get bookmarkRemoved => 'Bookmark removed';
+
+  @override
+  String get markedAsRead => 'Marked as read';
+
+  @override
+  String get removedFromReadLater => 'Removed from Read later';
+
+  @override
+  String get removedFromRead => 'Removed from Read';
+
+  @override
+  String get noBookmarks => 'No bookmarks yet';
+
+  @override
+  String get nothingToReadLater => 'Nothing to read later yet';
+
+  @override
+  String get nothingMarkedAsRead => 'Nothing marked as read yet';
+
+  @override
+  String get useBookmarkButton => 'Use the bookmark button while reading';
+
+  @override
   String tabLimitReached(int count) {
     return 'You have $count tabs open. Close one before opening another.';
   }

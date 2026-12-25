@@ -5,8 +5,8 @@ import '../../../core/localization/l10n/app_localizations.dart';
 import '../../../domain/entities/search/grouped_fts_match.dart';
 import '../../../domain/entities/search/search_result.dart';
 import '../../providers/search_provider.dart';
+import '../common/search_link_button.dart';
 import 'result_badge.dart';
-import 'search_link_button.dart';
 import 'search_result_tile.dart';
 import 'secondary_match_tile.dart';
 

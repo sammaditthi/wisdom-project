@@ -18,8 +18,8 @@ import '../../../core/utils/search_query_utils.dart';
 import '../../providers/dictionary_provider.dart';
 import '../../utils/dictionary_meaning_spans.dart';
 import '../common/circular_toggle_button.dart';
+import '../common/search_link_button.dart';
 import '../common/status_message_view.dart';
-import '../search/search_link_button.dart';
 import 'dpd_website_link.dart';
 import 'refine_dictionary_dialog.dart';
 

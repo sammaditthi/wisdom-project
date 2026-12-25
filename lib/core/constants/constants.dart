@@ -26,6 +26,9 @@ class PaneWidthConstants {
   // divider, and each is wrong the moment the widget stops matching.
   static const double dividerWidth = 8.0;
 
+  // Widest the Home and Notes pages' one column gets.
+  static const double pageColumnMax = 720.0;
+
   // Reader split pane (for "both" column mode)
   // Ratio-based (0.0-1.0) for automatic adaptation to window resizing
   static const double readerSplitDefault = 0.5; // 50/50 ratio

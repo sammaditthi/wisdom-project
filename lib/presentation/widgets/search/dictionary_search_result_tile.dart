@@ -12,9 +12,9 @@ import '../../../domain/entities/search/search_result.dart';
 import '../../providers/pali_letter_options_provider.dart';
 import '../../providers/search_provider.dart';
 import '../../utils/dictionary_meaning_spans.dart';
+import '../common/search_link_button.dart';
 import '../dictionary/dpd_website_link.dart';
 import 'result_badge.dart';
-import 'search_link_button.dart';
 
 /// A search result tile for dictionary definition results.
 ///
